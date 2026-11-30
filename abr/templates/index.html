@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ABR — Automatic Batch Renamer</title>
+  <style>
+    :root { --bg:#0f141b; --card:#18202c; --border:#2a3648; --text:#e6edf3; --muted:#8b9ab0; --accent:#3b82f6; --ok:#22c55e; --warn:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
+    .wrap { max-width:1250px; margin:0 auto; display:grid; gap:16px; }
+    .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    .grid { display:grid; grid-template-columns:380px 1fr; gap:16px; }
+    @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+    h1,h2 { margin:0 0 12px 0; font-weight:600; }
+    h1 { font-size:1.35rem; } h2 { font-size:1.05rem; color:#cbd5e1; }
+    label { display:block; font-size:0.82rem; color:var(--muted); margin:8px 0 4px; }
+    input[type="text"],input[type="number"],select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:#0f141b; color:var(--text); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    button, .btn { cursor:pointer; border:none; border-radius:6px; padding:8px 12px; font-weight:600; background:var(--accent); color:#fff; text-decoration:none; font-size:0.85rem; display:inline-block; }
+    button.sec, .btn.sec { background:#263244; color:var(--text); }
+    button.ok { background:var(--ok); color:#052e16; }
+    button.warn { background:var(--warn); color:#fff; }
+    button:disabled { opacity:0.45; cursor:not-allowed; }
+    .rule-item { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 7px; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; background:#121822; }
+    .rule-left { display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
+    .rule-name { font-size:var(--rule-font, 0.78rem); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+    th,td { text-align:left; padding:8px; border-bottom:1px solid var(--border); word-break:break-all; }
+    th { color:var(--muted); font-weight:600; }
+    .changed { color:#60a5fa; font-weight:600; } .collision { color:var(--warn); font-weight:700; }
+    .banner { padding:10px 14px; border-radius:8px; background:#1e293b; border:1px solid var(--accent); font-size:0.9rem; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.78rem; background:#263244; color:var(--muted); }
+    .folder-bar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; align-items:center; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>ABR — Automatic Batch Renamer</h1>
+      <div style="font-size:0.84rem;color:var(--muted);">Extensions always preserved untouched • Full directory tree access</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      {% if undo_available %}
+      <form method="post" action="/undo">
+        <input type="hidden" name="dir" value="{{ cur_dir }}" />
+        <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
+        <button type="submit" class="sec">↩ Undo Last Batch</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/apply" id="applyForm">
+        <input type="hidden" name="dir" value="{{ cur_dir }}" />
+        <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
+        <button type="submit" id="applyBtn" class="ok" {% if changed_count == 0 or collision_count > 0 %}disabled{% endif %}>Apply Rename (<span id="selCount">{{ changed_count }}</span>)</button>
+      </form>
+    </div>
+  </div>
+  {% if msg %}<div class="banner">{{ msg }}</div>{% endif %}
+  <div class="grid">
+    <div style="display:grid;gap:16px;align-content:start;">
+      <div class="card">
+        <h2>1. Saved Rules (Check to Chain)</h2>
+        {% if rules %}
+        <form method="post" action="/rules/toggle">
+          <input type="hidden" name="dir" value="{{ cur_dir }}" />
+          <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
+          {% for r in rules %}
+          <div class="rule-item">
+            <label class="rule-left" style="margin:0;cursor:pointer;color:var(--text);">
+              <input type="checkbox" name="enabled_ids" value="{{ r.id }}" {% if r.enabled %}checked{% endif %} onchange="this.form.submit()" />
+              <span class="rule-name" title="{{ r.name }}">{{ r.name }}</span>
+            </label>
+            <div style="display:flex;gap:4px;">
+              <button type="submit" formaction="/rules/{{ r.id }}/move/up" class="sec" style="padding:4px 7px;">↑</button>
+              <button type="submit" formaction="/rules/{{ r.id }}/move/down" class="sec" style="padding:4px 7px;">↓</button>
+              <button type="submit" formaction="/rules/{{ r.id }}/delete" class="warn" style="padding:4px 7px;">✕</button>
+            </div>
+          </div>
+          {% endfor %}
+        </form>
+        {% else %}
+        <p style="color:var(--muted);font-size:0.86rem;margin:0;">No saved rules yet. Add one below to save and toggle it anytime.</p>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h2>2. Add & Save New Rule</h2>
+        <form method="post" action="/rules/add">
+          <input type="hidden" name="dir" value="{{ cur_dir }}" />
+          <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
+          <label>Rule Label (Optional)</label>
+          <input type="text" name="name" placeholder="e.g. Strip release group tag" />
+          <label>Action</label>
+          <select name="action" id="actionSel" onchange="syncFields()">
+            <option value="replace">Replace (Swap Text)</option>
+            <option value="add">Add (Insert Text)</option>
+            <option value="remove">Remove (Delete Text / Position)</option>
+          </select>
+          <div id="block-replace">
+            <label>Find Text</label><input type="text" name="find_text" placeholder="Existing text to find" />
+            <label>Replace With</label><input type="text" name="replace_text" placeholder="Replacement text" />
+          </div>
+          <div id="block-add" style="display:none;">
+            <label>Insert Mode</label>
+            <select name="add_mode" id="addModeSel" onchange="syncFields()">
+              <option value="position">At Character Index (#)</option>
+              <option value="before">Before Matching Text</option>
+              <option value="after">After Matching Text</option>
+            </select>
+            <label>Text to Insert</label><input type="text" name="add_text" placeholder="Text to insert" />
+            <div id="add-pos-box"><label>Character Index (0 = start, -1 = end)</label><input type="number" name="add_position" value="0" /></div>
+            <div id="add-anchor-box" style="display:none;"><label>Anchor Text to Match</label><input type="text" name="anchor_text" placeholder="Existing text anchor" /></div>
+          </div>
+          <div id="block-remove" style="display:none;">
+            <label>Remove Mode</label>
+            <select name="remove_mode" id="remModeSel" onchange="syncFields()">
+              <option value="text">Matching Text</option>
+              <option value="position">By Position (Start + Length)</option><option value="brackets">Bracketed Tags [...]</option>
+            </select>
+            <div id="rem-text-box"><label>Text to Remove</label><input type="text" name="remove_text" placeholder="Exact text to remove" /></div>
+            <div id="rem-pos-box" style="display:none;" class="row">
+              <div><label>Start Index</label><input type="number" name="remove_start" value="0" min="0" /></div>
+              <div><label>Char Count</label><input type="number" name="remove_count" value="1" min="1" /></div>
+            </div>
+          </div>
+          <div id="match-opts" class="row" style="margin-top:4px;">
+            <div><label>Occurrence</label><select name="occurrence"><option value="all">All</option><option value="first">First</option><option value="last">Last</option></select></div>
+            <div><label>Case Matching</label><select name="case_sensitive"><option value="1">Case Sensitive</option><option value="">Ignore Case</option></select></div>
+          </div>
+          <button type="submit" style="width:100%;margin-top:14px;">+ Save Rule & Preview</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <form method="get" action="/" style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+        <input type="text" name="dir" value="{{ cur_dir }}" placeholder="~/Videos or /full/path" style="flex:1;min-width:240px;" />
+        <label style="margin:0;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" name="recursive" value="1" {% if recursive %}checked{% endif %} onchange="this.form.submit()" /> Subfolders</label>
+        <button type="submit" class="sec">Open Path</button>
+      </form>
+      <div class="folder-bar">
+        {% if parent_dir %}
+        <a class="btn sec" href="/?dir={{ parent_dir | urlencode }}&recursive={{ 1 if recursive else 0 }}">⬆ Parent</a>
+        {% endif %}
+        {% for sd in subdirs %}
+        <a class="btn sec" href="/?dir={{ (cur_dir + '/' + sd) | urlencode }}&recursive={{ 1 if recursive else 0 }}">📁 {{ sd }}</a>
+        {% endfor %}
+      </div>
+      <h2 style="margin-bottom:10px;">Live Preview ({{ preview|length }} files, {{ changed_count }} changing)</h2>
+      {% if collision_count > 0 %}<div class="banner" style="border-color:var(--warn);margin-bottom:12px;">Warning: {{ collision_count }} collision(s) detected.</div>{% endif %}
+      <table>
+        <thead><tr><th style="width:32px;"><input type="checkbox" id="chkAll" checked onclick="toggleAllFiles(this)" title="Select / Deselect All" /></th>{% if recursive %}<th>Subfolder</th>{% endif %}<th>Original Filename</th><th>New Filename</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for item in preview %}
+          <tr>
+            <td><input type="checkbox" class="file-chk" name="selected_files" form="applyForm" value="{{ item.full_path }}" data-changed="{{ 1 if item.changed else 0 }}" data-collision="{{ 1 if item.collision else 0 }}" checked /></td>
+            {% if recursive %}<td style="color:var(--muted);font-size:0.8rem;">{{ item.rel_folder or "." }}</td>{% endif %}
+            <td>{{ item.old_name }}</td>
+            <td class="{% if item.collision %}collision{% elif item.changed %}changed{% endif %}">{{ item.new_name }}</td>
+            <td>{% if item.collision %}<span class="pill" style="color:#fca5a5;">Collision</span>{% elif item.changed %}<span class="pill" style="color:#93c5fd;">Will Rename</span>{% else %}<span class="pill">Unchanged</span>{% endif %}</td>
+          </tr>
+          {% else %}<tr><td colspan="4" style="color:var(--muted);">No files found in this folder.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+function syncFields(){
+  const a=document.getElementById('actionSel').value;
+  document.getElementById('block-replace').style.display=a==='replace'?'block':'none';
+  document.getElementById('block-add').style.display=a==='add'?'block':'none';
+  document.getElementById('block-remove').style.display=a==='remove'?'block':'none';
+  const am=document.getElementById('addModeSel').value;
+  document.getElementById('add-pos-box').style.display=am==='position'?'block':'none';
+  document.getElementById('add-anchor-box').style.display=am!=='position'?'block':'none';
+  const rm=document.getElementById('remModeSel').value;
+  document.getElementById('rem-text-box').style.display=rm==='text'?'block':'none';
+  document.getElementById('rem-pos-box').style.display=rm==='position'?'grid':'none';
+  const m=a==='replace'||(a==='add'&&am!=='position')||(a==='remove'&&rm!=='position');
+  document.getElementById('match-opts').style.display=m?'grid':'none';
+}
+syncFields();
+let ruleFontRem = parseFloat(localStorage.getItem('abr_rule_font') || '0.78');
+document.documentElement.style.setProperty('--rule-font', ruleFontRem.toFixed(2) + 'rem');
+function stepRuleFont(d) {
+  ruleFontRem = Math.min(1.10, Math.max(0.64, ruleFontRem + d));
+  document.documentElement.style.setProperty('--rule-font', ruleFontRem.toFixed(2) + 'rem');
+  localStorage.setItem('abr_rule_font', ruleFontRem.toFixed(2));
+}
+let lastChk = null;
+const chks = Array.from(document.querySelectorAll('.file-chk'));
+function updateSelCount() {
+  let count = 0, hasCollision = false;
+  chks.forEach(c => {
+    if (c.checked) {
+      if (c.dataset.changed === '1') count++;
+      if (c.dataset.collision === '1') hasCollision = true;
+    }
+  });
+  const span = document.getElementById('selCount');
+  const btn = document.getElementById('applyBtn');
+  if (span) span.textContent = count;
+  if (btn) btn.disabled = (count === 0 || hasCollision);
+}
+function toggleAllFiles(master) {
+  chks.forEach(c => { c.checked = master.checked; });
+  updateSelCount();
+}
+chks.forEach(chk => {
+  chk.addEventListener('click', e => {
+    if (e.shiftKey && lastChk) {
+      const a = chks.indexOf(chk), b = chks.indexOf(lastChk);
+      const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
+      for (let i = lo; i <= hi; i++) chks[i].checked = chk.checked;
+    }
+    lastChk = chk;
+    updateSelCount();
+  });
+});
+updateSelCount();
+</script>
+</body>
+</html>

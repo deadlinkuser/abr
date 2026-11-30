@@ -1,0 +1,226 @@
+from __future__ import annotations
+
+import os
+import shutil
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from .engine import RenameRule, RuleStore, transform_filename
+
+DATA_DIR = Path(os.environ.get("ABR_DATA_DIR", "/data"))
+DEFAULT_ROOT = Path(os.environ.get("ABR_DEFAULT_DIR", str(Path.home())))
+
+store = RuleStore(DATA_DIR)
+templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+app = FastAPI(title="ABR — Automatic Batch Renamer")
+
+
+def _resolve_dir(raw_path: str) -> Path:
+    cleaned = raw_path.strip()
+    if not cleaned:
+        target = DEFAULT_ROOT
+    elif cleaned == "~" or cleaned.startswith("~/"):
+        rel = cleaned[2:] if cleaned.startswith("~/") else ""
+        target = DEFAULT_ROOT / rel
+    else:
+        target = Path(cleaned)
+
+    resolved = target.expanduser().resolve()
+    if not resolved.exists() or not resolved.is_dir():
+        return DEFAULT_ROOT.resolve()
+    return resolved
+
+
+def _build_preview(directory: Path, rules: list[RenameRule], recursive: bool = False) -> list[dict[str, Any]]:
+    if not directory.exists():
+        return []
+    files = sorted(directory.rglob("*") if recursive else directory.iterdir(), key=lambda p: str(p).lower())
+    items: list[dict[str, Any]] = []
+    seen_targets: dict[str, int] = {}
+
+    for f in files:
+        if not f.is_file() or f.name.startswith("."):
+            continue
+        new_name = transform_filename(f.name, rules)
+        target_path = f.parent / new_name
+        key = str(target_path).lower()
+        seen_targets[key] = seen_targets.get(key, 0) + 1
+        rel_folder = "" if f.parent == directory else str(f.parent.relative_to(directory))
+        items.append(
+            {
+                "rel_folder": rel_folder,
+                "full_path": str(f),
+                "old_name": f.name,
+                "new_name": new_name,
+                "changed": f.name != new_name,
+                "target_key": key,
+            }
+        )
+
+    for item in items:
+        collision = seen_targets.get(item["target_key"], 0) > 1
+        if not collision and item["changed"]:
+            dest = Path(item["full_path"]).parent / item["new_name"]
+            if dest.exists() and dest.name != item["old_name"]:
+                collision = True
+        item["collision"] = collision
+
+    return items
+
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request, dir: str = "", recursive: int = 0, msg: str = "") -> HTMLResponse:
+    current_dir = _resolve_dir(dir)
+    rules = store.load_rules()
+    preview = _build_preview(current_dir, rules, recursive=bool(recursive))
+    undo_available = len(store.load_undo()) > 0
+    subdirs = sorted([d.name for d in current_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]) if current_dir.exists() else []
+    parent_dir = str(current_dir.parent) if current_dir.parent != current_dir else ""
+
+    changed_count = sum(1 for item in preview if item["changed"])
+    collision_count = sum(1 for item in preview if item["collision"])
+
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {
+            "rules": rules,
+            "preview": preview,
+            "cur_dir": str(current_dir),
+            "parent_dir": parent_dir,
+            "subdirs": subdirs,
+            "recursive": bool(recursive),
+            "changed_count": changed_count,
+            "collision_count": collision_count,
+            "undo_available": undo_available,
+            "msg": msg,
+        },
+    )
+
+
+@app.post("/rules/add")
+def add_rule(
+    name: str = Form(""),
+    action: str = Form("replace"),
+    occurrence: str = Form("all"),
+    case_sensitive: str = Form(""),
+    add_mode: str = Form("position"),
+    add_text: str = Form(""),
+    add_position: int = Form(0),
+    anchor_text: str = Form(""),
+    find_text: str = Form(""),
+    replace_text: str = Form(""),
+    remove_mode: str = Form("text"),
+    remove_text: str = Form(""),
+    remove_start: int = Form(0),
+    remove_count: int = Form(1),
+    dir: str = Form(""),
+    recursive: int = Form(0),
+) -> RedirectResponse:
+    rules = store.load_rules()
+    label = name.strip()
+    if not label:
+        if action == "add":
+            label = f"Add '{add_text}' ({add_mode})"
+        elif action == "replace":
+            label = f"Replace '{find_text}' -> '{replace_text}' ({occurrence})"
+        else:
+            label = "Remove [Bracketed Tags] (" + occurrence + ")" if remove_mode == "brackets" else (f"Remove '{remove_text}' ({occurrence})" if remove_mode == "text" else f"Remove pos {remove_start} len {remove_count}")
+
+    rules.append(
+        RenameRule(
+            name=label,
+            action=action,  # type: ignore[arg-type]
+            enabled=True,
+            occurrence=occurrence,  # type: ignore[arg-type]
+            case_sensitive=bool(case_sensitive),
+            add_mode=add_mode,  # type: ignore[arg-type]
+            add_text=add_text,
+            add_position=add_position,
+            anchor_text=anchor_text,
+            find_text=find_text,
+            replace_text=replace_text,
+            remove_mode=remove_mode,  # type: ignore[arg-type]
+            remove_text=remove_text,
+            remove_start=remove_start,
+            remove_count=remove_count,
+        )
+    )
+    store.save_rules(rules)
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Saved+rule", status_code=303)
+
+
+@app.post("/rules/toggle")
+def toggle_rules(enabled_ids: list[str] = Form([]), dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
+    rules = store.load_rules()
+    enabled_set = set(enabled_ids)
+    for r in rules:
+        r.enabled = r.id in enabled_set
+    store.save_rules(rules)
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Updated+active+rules", status_code=303)
+
+
+@app.post("/rules/{rule_id}/move/{direction}")
+def move_rule(rule_id: str, direction: str, dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
+    rules = store.load_rules()
+    idx = next((i for i, r in enumerate(rules) if r.id == rule_id), -1)
+    if idx != -1:
+        if direction == "up" and idx > 0:
+            rules[idx - 1], rules[idx] = rules[idx], rules[idx - 1]
+        elif direction == "down" and idx < len(rules) - 1:
+            rules[idx + 1], rules[idx] = rules[idx], rules[idx + 1]
+        store.save_rules(rules)
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}", status_code=303)
+
+
+@app.post("/rules/{rule_id}/delete")
+def delete_rule(rule_id: str, dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
+    rules = [r for r in store.load_rules() if r.id != rule_id]
+    store.save_rules(rules)
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Deleted+rule", status_code=303)
+
+
+@app.post("/apply")
+def apply_rename(dir: str = Form(""), recursive: int = Form(0), selected_files: list[str] = Form([])) -> RedirectResponse:
+    current_dir = _resolve_dir(dir)
+    rules = store.load_rules()
+    preview = _build_preview(current_dir, rules, recursive=bool(recursive))
+    selected_set = set(selected_files)
+
+    active_items = [item for item in preview if item["full_path"] in selected_set]
+    if any(item["collision"] for item in active_items):
+        return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Aborted:+filename+collision", status_code=303)
+
+    undo_records: list[dict[str, str]] = []
+    renamed = 0
+    for item in active_items:
+        if not item["changed"]:
+            continue
+        src = Path(item["full_path"])
+        dst = src.parent / item["new_name"]
+        if src.exists() and not dst.exists():
+            shutil.move(str(src), str(dst))
+            undo_records.append({"src": str(src), "dst": str(dst)})
+            renamed += 1
+
+    if undo_records:
+        store.save_undo(undo_records)
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Renamed+{renamed}+file(s)", status_code=303)
+
+
+@app.post("/undo")
+def undo_last_batch(dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
+    records = store.load_undo()
+    reverted = 0
+    for rec in reversed(records):
+        src = Path(rec["src"])
+        dst = Path(rec["dst"])
+        if dst.exists() and not src.exists():
+            shutil.move(str(dst), str(src))
+            reverted += 1
+    store.save_undo([])
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Reverted+{reverted}+file(s)", status_code=303)
