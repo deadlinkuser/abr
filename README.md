@@ -16,3 +16,6 @@ cd abr
 ./install.sh
 ```
 Open **`http://127.0.0.1:8490`** in your browser.
+
+## Credits
+Conceived, user-tested, and UX-refined by **Chris** — whose real-world media library workflows shaped the compact rules sidebar, pop-up rule builder, Jellyfin/Plex toggle presets, extension filtering, and collision-rule highlighting.
