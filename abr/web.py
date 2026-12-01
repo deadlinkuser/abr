@@ -188,7 +188,7 @@ def index(request: Request, dir: str = "", recursive: int = 0, ignore_exts: str 
         request,
         "index.html",
         {
-            "rules": [{"obj": r, "icon": _rule_badge(r)[0], "tip": _rule_badge(r)[1]} for r in rules],
+            "rules": [{"obj": r, "is_jf": (r.name in JF_SUBS), "sub": JF_SUBS.get(r.name, ""), "icon": _rule_badge(r)[0], "tip": _rule_badge(r)[1]} for r in rules],
             "breadcrumbs": _breadcrumbs(current_dir),
             "preview": preview,
             "cur_dir": str(current_dir),
