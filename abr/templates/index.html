@@ -83,12 +83,9 @@
         </div>
         <div style="display:flex;gap:6px;margin-bottom:10px;">
           <button type="button" style="flex:1;justify-content:center;padding:6px 8px;font-size:0.78rem;" onclick="openRuleModal()">+ New Rule</button>
-          <form method="post" action="/rules/seed-jf" style="margin:0;">
-            <input type="hidden" name="dir" value="{{ cur_dir }}" />
-            <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
-            <button type="submit" class="sec" style="padding:6px 8px;font-size:0.76rem;" title="Add starter Jellyfin cleanup rules">+ JF</button>
-          </form>
+          {% if not groups %}<form method="post" action="/rules/seed-jf" style="margin:0;"><input type="hidden" name="dir" value="{{ cur_dir }}" /><input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" /><button type="submit" class="sec" style="padding:6px 8px;font-size:0.76rem;">+ JF</button></form>{% endif %}
         </div>
+        {% if groups %}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">{% for g in groups %}<form method="post" action="/rules/group/toggle" style="margin:0;"><input type="hidden" name="group" value="{{ g.name }}" /><input type="hidden" name="dir" value="{{ cur_dir }}" /><input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" /><button type="submit" class="{{ '' if g.active else 'sec' }}" style="padding:3px 7px;font-size:0.72rem;">{{ g.name }}</button></form>{% endfor %}</div>{% endif %}
         {% if rules %}
         <form method="post" action="/rules/toggle">
           <input type="hidden" name="dir" value="{{ cur_dir }}" />
@@ -98,7 +95,7 @@
             <label class="rule-left">
               <input type="checkbox" name="enabled_ids" value="{{ r.id }}" {% if r.enabled %}checked{% endif %} onchange="this.form.submit()" />
               <span class="rule-badge">{{ item.icon }}</span>
-              <div class="rule-text"><div class="rule-trow">{% if item.is_jf %}<span class="jf-tag">JF</span>{% endif %}<span class="rule-name">{% if item.collision %}⚠ {% endif %}{{ item.label }}</span></div>{% if item.sub %}<span class="rule-sub">{{ item.sub }}</span>{% endif %}</div>
+              <div class="rule-text"><div class="rule-trow">{% if item.group %}<span class="jf-tag">{{ item.group }}</span>{% endif %}<span class="rule-name">{% if item.collision %}⚠ {% endif %}{{ item.label }}</span></div>{% if item.sub %}<span class="rule-sub">{{ item.sub }}</span>{% endif %}</div>
             </label>
             <div style="display:flex;gap:2px;">
               <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" data-rule='{{ r.__dict__ | tojson }}' onclick="openRuleModal(JSON.parse(this.dataset.rule))" title="Edit rule">✎</button>
@@ -167,6 +164,7 @@
     <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
     <label>Rule Label (Optional)</label>
     <input type="text" name="name" placeholder="Auto-generated if left blank" />
+    <label>Group (Optional)</label><input type="text" name="group" list="gList" placeholder="e.g. JF, Photos, Docs" /><datalist id="gList">{% for g in groups %}<option value="{{ g.name }}">{% endfor %}</datalist>
     <label>Action</label>
     <select name="action" id="actionSel" onchange="syncFields()">
       <option value="replace">⇄ Replace (Swap Text)</option>
@@ -254,7 +252,7 @@ function openRuleModal(r){
   m.querySelector('h3').textContent=r?'Edit Saved Rule':'Add & Save New Rule';
   f.action=r?`/rules/${r.id}/edit`:'/rules/add';
   f.querySelector('button[type="submit"]').textContent=r?'Save Changes':'+ Save Rule';
-  ['name','find_text','replace_text','add_text','anchor_text','remove_text'].forEach(k=>{f.elements[k].value=r?(r[k]||''):'';});
+  ['name','group','find_text','replace_text','add_text','anchor_text','remove_text'].forEach(k=>{f.elements[k].value=r?(r[k]||''):'';});
   f.elements.action.value=r?r.action:'replace';
   f.elements.add_mode.value=r?(r.add_mode||'position'):'position';
   f.elements.add_position.value=r?(r.add_position??0):0;

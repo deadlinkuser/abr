@@ -173,6 +173,10 @@ def index(request: Request, dir: str = "", recursive: int = 0, ignore_exts: str 
         _save_ignore_exts(ignore_exts)
     active_ignore = _load_ignore_exts()
     rules = store.load_rules()
+    for r in rules:
+        if r.name in JF_SUBS and not r.group: r.group = "JF"
+    gnames = sorted({r.group for r in rules if r.group})
+    groups = [{"name": g, "active": all(r.enabled for r in rules if r.group == g)} for g in gnames]
     sk = _parse_ext_set(active_ignore)
     preview = _build_preview(current_dir, rules, recursive=bool(recursive), ignore_exts=sk)
     fs = [Path(x["full_path"]) for x in preview]
@@ -188,7 +192,8 @@ def index(request: Request, dir: str = "", recursive: int = 0, ignore_exts: str 
         request,
         "index.html",
         {
-            "rules": [{"obj": r, "is_jf": (r.name in JF_SUBS), "sub": JF_SUBS.get(r.name, ""), "icon": _rule_badge(r)[0], "tip": _rule_badge(r)[1]} for r in rules],
+            "groups": groups,
+            "rules": [{"obj": r, "group": r.group, "sub": JF_SUBS.get(r.name, ""), "icon": _rule_badge(r)[0], "tip": _rule_badge(r)[1]} for r in rules],
             "breadcrumbs": _breadcrumbs(current_dir),
             "preview": preview,
             "cur_dir": str(current_dir),
@@ -287,7 +292,7 @@ async def edit_rule(rule_id: str, request: Request) -> RedirectResponse:
         if r.id == rule_id:
             act = str(f.get("action", r.action))
             rules[i] = RenameRule(
-                id=r.id, name=str(f.get("name", "")).strip() or r.name, action=act, enabled=r.enabled,
+                id=r.id, name=str(f.get("name", "")).strip() or r.name, action=act, enabled=r.enabled, group=str(f.get("group", "")).strip(),
                 find_text=str(f.get("find_text", "")), replace_text=str(f.get("replace_text", "")),
                 add_mode=str(f.get("add_mode", "position")), add_text=str(f.get("add_text", "")),
                 add_position=int(f.get("add_position") or 0), anchor_text=str(f.get("anchor_text", "")),
@@ -307,16 +312,28 @@ def delete_rule(rule_id: str, dir: str = Form(""), recursive: int = Form(0)) -> 
     return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Deleted+rule", status_code=303)
 
 
+@app.post("/rules/group/toggle")
+def toggle_group(group: str = Form(""), dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
+    rules = store.load_rules()
+    for r in rules:
+        if r.name in JF_SUBS and not r.group: r.group = "JF"
+    grp = [r for r in rules if r.group == group]
+    turn_on = not all(r.enabled for r in grp) if grp else False
+    for r in rules:
+        r.enabled = (r.group == group and turn_on)
+    store.save_rules(rules)
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}", status_code=303)
+
 @app.post("/rules/seed-jf")
 def seed_jellyfin_rules(dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
     rules = store.load_rules()
     starters = [
-        RenameRule(name="Strip [Bracketed Tags]", action="remove", enabled=True, remove_mode="brackets", occurrence="all"),
-        RenameRule(name="Dots -> Spaces", action="replace", enabled=True, find_text=".", replace_text=" ", occurrence="all"),
-        RenameRule(name="Underscores -> Spaces", action="replace", enabled=True, find_text="_", replace_text=" ", occurrence="all"),
-        RenameRule(name="Strip 1080p", action="remove", enabled=True, remove_mode="text", remove_text="1080p", occurrence="all", case_sensitive=False),
-        RenameRule(name="Strip 2160p", action="remove", enabled=True, remove_mode="text", remove_text="2160p", occurrence="all", case_sensitive=False),
-        RenameRule(name="Insert ' - ' before S01E", action="add", enabled=True, add_mode="before", anchor_text="S01E", add_text=" - ", occurrence="first", case_sensitive=False),
+        RenameRule(name="Strip [Bracketed Tags]", action="remove", enabled=True, group="JF", remove_mode="brackets", occurrence="all"),
+        RenameRule(name="Dots -> Spaces", action="replace", enabled=True, group="JF", find_text=".", replace_text=" ", occurrence="all"),
+        RenameRule(name="Underscores -> Spaces", action="replace", enabled=True, group="JF", find_text="_", replace_text=" ", occurrence="all"),
+        RenameRule(name="Strip 1080p", action="remove", enabled=True, group="JF", remove_mode="text", remove_text="1080p", occurrence="all", case_sensitive=False),
+        RenameRule(name="Strip 2160p", action="remove", enabled=True, group="JF", remove_mode="text", remove_text="2160p", occurrence="all", case_sensitive=False),
+        RenameRule(name="Insert ' - ' before S01E", action="add", enabled=True, group="JF", add_mode="before", anchor_text="S01E", add_text=" - ", occurrence="first", case_sensitive=False),
     ]
     jf_names = {s.name for s in starters}
     legacy_jf = {"[Bracketed Tags] (all)", "'.' -> ' ' (all)", "'_' -> ' ' (all)", "'1080p' (all)", "'2160p' (all)", "' - ' before 'S01E' (first)"}
