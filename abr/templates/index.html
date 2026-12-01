@@ -55,6 +55,7 @@
       <h1>ABR — Automatic Batch Renamer</h1>
       <div style="font-size:0.8rem;color:var(--muted);">Extensions always preserved untouched • Color-coded preview</div>
     </div>
+    <div style="display:flex;gap:6px;align-items:center;"><a id="lnk-avf" href="http://127.0.0.1:8489" style="background:#1e293b;color:#e2e8f0;padding:4px 9px;border-radius:6px;text-decoration:none;font-size:0.78rem;font-weight:600;">Open AVF</a><a id="lnk-ave" href="http://127.0.0.1:8488" style="background:#1e293b;color:#e2e8f0;padding:4px 9px;border-radius:6px;text-decoration:none;font-size:0.78rem;font-weight:600;">Open AVE</a></div>
     {% if msg %}<div class="toast">{{ msg }}</div>{% endif %}
     <div style="display:flex;gap:8px;align-items:center;">
       {% if undo_available %}
@@ -210,27 +211,7 @@
   </form>
 </dialog>
 
-<dialog id="folderModal">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-    <h3>Select Folder</h3>
-    <button type="button" class="sec" style="padding:3px 8px;" onclick="document.getElementById('folderModal').close()">✕</button>
-  </div>
-  <form method="get" action="/" style="display:flex;gap:6px;margin-bottom:10px;">
-    <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
-    <input type="text" name="dir" value="{{ cur_dir }}" placeholder="~/Videos or /full/path" />
-    <button type="submit">Go</button>
-  </form>
-  <div style="max-height:280px;overflow-y:auto;display:grid;gap:4px;">
-    {% if parent_dir %}
-    <a class="btn sec" href="/?dir={{ parent_dir | urlencode }}&recursive={{ 1 if recursive else 0 }}">⬆ .. (Parent Folder)</a>
-    {% endif %}
-    {% for sd in subdirs %}
-    <a class="btn sec" href="/?dir={{ (cur_dir + '/' + sd) | urlencode }}&recursive={{ 1 if recursive else 0 }}">📁 {{ sd }}</a>
-    {% else %}
-    <div style="color:var(--muted);font-size:0.84rem;padding:6px;">No subfolders inside this directory.</div>
-    {% endfor %}
-  </div>
-</dialog>
+<dialog id="folderModal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Select Folder</strong><button type="button" class="sec" style="padding:2px 8px;" onclick="folderModal.close()">✕</button></div><div id="selLbl" class="muted" style="font-size:0.75rem;margin-bottom:6px;word-break:break-all;">{{ cur_dir }}</div><div id="dirTree" style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px;margin-bottom:8px;"></div><div style="display:flex;gap:6px;justify-content:flex-end;"><button type="button" id="openTreeBtn">Open Selected Folder</button></div></dialog>
 
 <script>
 function syncFields(){
@@ -274,6 +255,18 @@ function updateSelCount(){let c=0,col=false;chks.forEach(x=>{if(x.checked){if(x.
 function toggleAllFiles(m){chks.forEach(x=>{x.checked=m.checked;});updateSelCount();}
 chks.forEach(x=>{x.addEventListener('click',e=>{if(e.shiftKey&&lastChk){const a=chks.indexOf(x),b=chks.indexOf(lastChk);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)chks[i].checked=x.checked;}lastChk=x;updateSelCount();});});
 updateSelCount();
+let selDir="{{ cur_dir }}";
+['lnk-avf:8489','lnk-ave:8488'].forEach(x=>{const[i,p]=x.split(':'),e=document.getElementById(i);if(e)e.href=`${location.protocol}//${location.hostname}:${p}`;});
+async function loadNode(p,box,pad=0){
+  const r=await fetch(`/api/dirs?path=${encodeURIComponent(p)}`),d=await r.json();box.innerHTML='';
+  d.dirs.forEach(n=>{const fp=p.replace(/\/$/,'')+'/'+n,row=document.createElement('div'),sub=document.createElement('div');
+    row.style.cssText=`padding:3px 6px 3px ${pad+6}px;cursor:pointer;border-radius:4px;font-size:0.82rem;display:flex;gap:5px;`;
+    row.innerHTML=`<span>▸</span><span>📁 ${n}</span>`;let open=false;
+    row.onclick=async()=>{selDir=fp;selLbl.textContent=fp;dirTree.querySelectorAll('.tsel').forEach(x=>{x.classList.remove('tsel');x.style.background='';});row.classList.add('tsel');row.style.background='#1e3a5f';open=!open;row.firstChild.textContent=open?'▾':'▸';sub.style.display=open?'block':'none';if(open&&!sub.dataset.ok){sub.dataset.ok=1;await loadNode(fp,sub,pad+14);}};
+    box.append(row,sub);});
+}
+if(window.dirTree)loadNode(selDir,dirTree);
+if(window.openTreeBtn)openTreeBtn.onclick=()=>{location.href=`/?dir=${encodeURIComponent(selDir)}&recursive={{ 1 if recursive else 0 }}`;};
 </script>
 </body>
 </html>

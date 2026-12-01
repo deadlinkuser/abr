@@ -166,6 +166,12 @@ def _breadcrumbs(path: Path) -> list[dict[str, str]]:
     return crumbs
 
 
+@app.get("/api/dirs")
+def api_dirs(path: str = ""):
+    p = _safe_dir(path)
+    subs = [d.name for d in sorted(p.iterdir(), key=lambda x: x.name.lower()) if d.is_dir() and not d.name.startswith(".")] if p.exists() else []
+    return {"path": str(p), "dirs": subs}
+
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request, dir: str = "", recursive: int = 0, ignore_exts: str | None = None, msg: str = "") -> HTMLResponse:
     current_dir = _resolve_dir(dir)
