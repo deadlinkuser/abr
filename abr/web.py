@@ -109,17 +109,28 @@ def _clean_rule_label(r: RenameRule) -> str:
     return lbl
 
 
+JF_TIPS = {
+    "Strip [Bracketed Tags]": "Removes anything inside [square brackets] such as release groups or codec tags (e.g. [1080p], [AV1]).",
+    "Dots -> Spaces": "Replaces every period (.) in the filename stem with a space (file extension is never touched).",
+    "Underscores -> Spaces": "Replaces every underscore (_) with a space.",
+    "Strip 1080p": "Removes '1080p' resolution tags from the filename (case-insensitive).",
+    "Strip 2160p": "Removes '2160p' / 4K resolution tags from the filename (case-insensitive).",
+    "Insert ' - ' before S01E": "Inserts ' - ' right before S01E episode codes to match Jellyfin & Plex TV naming (Show - S01E01).",
+}
+
+
 def _rule_badge(r: RenameRule) -> tuple[str, str]:
+    custom_tip = JF_TIPS.get(r.name)
     if r.action == "replace":
-        return "⇄", f"Replace '{r.find_text}' with '{r.replace_text}' ({r.occurrence})"
+        return "⇄", custom_tip or f"Replace '{r.find_text}' with '{r.replace_text}' ({r.occurrence} occurrence)"
     if r.action == "add":
         where = f"at index {r.add_position}" if r.add_mode == "position" else f"{r.add_mode} '{r.anchor_text}' ({r.occurrence})"
-        return "＋", f"Add '{r.add_text}' {where}"
+        return "＋", custom_tip or f"Insert '{r.add_text}' {where}"
     if r.remove_mode == "brackets":
-        return "✂", f"Remove [Bracketed Tags] ({r.occurrence})"
+        return "✂", custom_tip or f"Remove all [bracketed] text ({r.occurrence})"
     if r.remove_mode == "position":
-        return "✂", f"Remove {r.remove_count} chars at index {r.remove_start}"
-    return "✂", f"Remove '{r.remove_text}' ({r.occurrence})"
+        return "✂", custom_tip or f"Remove {r.remove_count} characters starting at index {r.remove_start}"
+    return "✂", custom_tip or f"Remove '{r.remove_text}' ({r.occurrence} occurrence)" 
 
 
 def _breadcrumbs(path: Path) -> list[dict[str, str]]:
