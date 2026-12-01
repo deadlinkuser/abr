@@ -279,6 +279,27 @@ def move_rule(rule_id: str, direction: str, dir: str = Form(""), recursive: int 
     return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}", status_code=303)
 
 
+@app.post("/rules/{rule_id}/edit")
+async def edit_rule(rule_id: str, request: Request) -> RedirectResponse:
+    f = dict(await request.form())
+    rules = store.load_rules()
+    for i, r in enumerate(rules):
+        if r.id == rule_id:
+            act = str(f.get("action", r.action))
+            rules[i] = RenameRule(
+                id=r.id, name=str(f.get("name", "")).strip() or r.name, action=act, enabled=r.enabled,
+                find_text=str(f.get("find_text", "")), replace_text=str(f.get("replace_text", "")),
+                add_mode=str(f.get("add_mode", "position")), add_text=str(f.get("add_text", "")),
+                add_position=int(f.get("add_position") or 0), anchor_text=str(f.get("anchor_text", "")),
+                remove_mode=str(f.get("remove_mode", "text")), remove_text=str(f.get("remove_text", "")),
+                remove_start=int(f.get("remove_start") or 0), remove_count=int(f.get("remove_count") or 1),
+                occurrence=str(f.get("occurrence", "all")), case_sensitive=bool(f.get("case_sensitive")),
+            )
+            break
+    store.save_rules(rules)
+    return RedirectResponse(url=f"/?dir={f.get('dir','')}&recursive={f.get('recursive',0)}&msg=Updated+rule", status_code=303)
+
+
 @app.post("/rules/{rule_id}/delete")
 def delete_rule(rule_id: str, dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
     rules = [r for r in store.load_rules() if r.id != rule_id]

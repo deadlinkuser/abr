@@ -82,7 +82,7 @@
           </div>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:10px;">
-          <button type="button" style="flex:1;justify-content:center;padding:6px 8px;font-size:0.78rem;" onclick="document.getElementById('ruleModal').showModal()">+ New Rule</button>
+          <button type="button" style="flex:1;justify-content:center;padding:6px 8px;font-size:0.78rem;" onclick="openRuleModal()">+ New Rule</button>
           <form method="post" action="/rules/seed-jf" style="margin:0;">
             <input type="hidden" name="dir" value="{{ cur_dir }}" />
             <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
@@ -101,6 +101,7 @@
               <div class="rule-text"><div class="rule-trow">{% if item.is_jf %}<span class="jf-tag">JF</span>{% endif %}<span class="rule-name">{% if item.collision %}⚠ {% endif %}{{ item.label }}</span></div>{% if item.sub %}<span class="rule-sub">{{ item.sub }}</span>{% endif %}</div>
             </label>
             <div style="display:flex;gap:2px;">
+              <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" data-rule='{{ r.to_dict() | tojson }}' onclick="openRuleModal(JSON.parse(this.dataset.rule))" title="Edit rule">✎</button>
               <button type="submit" formaction="/rules/{{ r.id }}/move/up" class="sec" style="padding:2px 5px;font-size:0.7rem;">↑</button>
               <button type="submit" formaction="/rules/{{ r.id }}/move/down" class="sec" style="padding:2px 5px;font-size:0.7rem;">↓</button>
               <button type="submit" formaction="/rules/{{ r.id }}/delete" class="warn" style="padding:2px 5px;font-size:0.7rem;">✕</button>
@@ -247,6 +248,22 @@ function syncFields(){
   document.getElementById('rem-pos-box').style.display=rm==='position'?'grid':'none';
   const m=a==='replace'||(a==='add'&&am!=='position')||(a==='remove'&&rm!=='position');
   document.getElementById('match-opts').style.display=m?'grid':'none';
+}
+function openRuleModal(r){
+  const m=document.getElementById('ruleModal'),f=m.querySelector('form');
+  m.querySelector('h3').textContent=r?'Edit Saved Rule':'Add & Save New Rule';
+  f.action=r?`/rules/${r.id}/edit`:'/rules/add';
+  f.querySelector('button[type="submit"]').textContent=r?'Save Changes':'+ Save Rule';
+  ['name','find_text','replace_text','add_text','anchor_text','remove_text'].forEach(k=>{f.elements[k].value=r?(r[k]||''):'';});
+  f.elements.action.value=r?r.action:'replace';
+  f.elements.add_mode.value=r?(r.add_mode||'position'):'position';
+  f.elements.add_position.value=r?(r.add_position??0):0;
+  f.elements.remove_mode.value=r?(r.remove_mode||'text'):'text';
+  f.elements.remove_start.value=r?(r.remove_start??0):0;
+  f.elements.remove_count.value=r?(r.remove_count??1):1;
+  f.elements.occurrence.value=r?(r.occurrence||'all'):'all';
+  f.elements.case_sensitive.value=(!r||r.case_sensitive)?'1':'';
+  syncFields();m.showModal();
 }
 syncFields();
 let ruleFontRem=parseFloat(localStorage.getItem('abr_rule_font')||'0.78');
