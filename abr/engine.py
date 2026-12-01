@@ -87,6 +87,10 @@ def apply_single_rule_to_stem(stem: str, rule: RenameRule) -> str:
         out = stem
         for idx in reversed(matches):
             insert_at = idx if rule.add_mode == "before" else idx + anchor_len
+            if rule.add_mode == "before" and rule.add_text and out[:insert_at].endswith(rule.add_text):
+                continue
+            if rule.add_mode == "after" and rule.add_text and out[insert_at:].startswith(rule.add_text):
+                continue
             out = out[:insert_at] + rule.add_text + out[insert_at:]
         return out
 
