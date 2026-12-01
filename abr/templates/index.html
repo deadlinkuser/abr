@@ -6,33 +6,40 @@
   <title>ABR — Automatic Batch Renamer</title>
   <style>
     :root { --bg:#0f141b; --card:#18202c; --border:#2a3648; --text:#e6edf3; --muted:#8b9ab0; --accent:#3b82f6; --ok:#22c55e; --warn:#ef4444; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
-    .wrap { max-width:1250px; margin:0 auto; display:grid; gap:16px; }
-    .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-    .grid { display:grid; grid-template-columns:380px 1fr; gap:16px; }
-    @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
-    h1,h2 { margin:0 0 12px 0; font-weight:600; }
-    h1 { font-size:1.35rem; } h2 { font-size:1.05rem; color:#cbd5e1; }
-    label { display:block; font-size:0.82rem; color:var(--muted); margin:8px 0 4px; }
-    input[type="text"],input[type="number"],select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:#0f141b; color:var(--text); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:16px 20px; }
+    .wrap { max-width:100%; margin:0 auto; display:grid; gap:12px; }
+    .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    .toast { padding:6px 14px; border-radius:999px; background:#1e293b; border:1px solid var(--accent); font-size:0.84rem; color:#93c5fd; }
+    .board { display:flex; align-items:stretch; gap:0; overflow-x:auto; padding-bottom:6px; }
+    .pane { flex:0 0 auto; min-width:210px; display:flex; flex-direction:column; }
+    .splitter { flex:0 0 10px; cursor:col-resize; display:flex; align-items:center; justify-content:center; user-select:none; }
+    .splitter::after { content:""; width:3px; height:48px; border-radius:2px; background:var(--border); }
+    .splitter:hover::after, .splitter.active::after { background:var(--accent); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+    h1,h2,h3 { margin:0; font-weight:600; }
+    h1 { font-size:1.3rem; } h2 { font-size:0.98rem; color:#cbd5e1; }
+    label { display:block; font-size:0.8rem; color:var(--muted); margin:8px 0 4px; }
+    input[type="text"],input[type="number"],select { width:100%; padding:7px 9px; border-radius:6px; border:1px solid var(--border); background:#0f141b; color:var(--text); }
     .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    button, .btn { cursor:pointer; border:none; border-radius:6px; padding:8px 12px; font-weight:600; background:var(--accent); color:#fff; text-decoration:none; font-size:0.85rem; display:inline-block; }
-    button.sec, .btn.sec { background:#263244; color:var(--text); }
+    button,.btn { cursor:pointer; border:none; border-radius:6px; padding:7px 11px; font-weight:600; background:var(--accent); color:#fff; text-decoration:none; font-size:0.83rem; display:inline-flex; align-items:center; gap:4px; }
+    button.sec,.btn.sec { background:#263244; color:var(--text); }
     button.ok { background:var(--ok); color:#052e16; }
     button.warn { background:var(--warn); color:#fff; }
     button:disabled { opacity:0.45; cursor:not-allowed; }
-    .rule-item { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 7px; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; background:#121822; }
-    .rule-left { display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
-    .rule-name { font-size:var(--rule-font, 0.78rem); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    table { width:100%; border-collapse:collapse; font-size:0.88rem; }
-    th,td { text-align:left; padding:8px; border-bottom:1px solid var(--border); word-break:break-all; }
+    .rule-item { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:5px 6px; border:1px solid var(--border); border-radius:6px; margin-bottom:5px; background:#121822; }
+    .rule-left { display:flex; align-items:center; gap:6px; flex:1; min-width:0; margin:0; cursor:pointer; color:var(--text); }
+    .rule-badge { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:4px; background:#1e293b; color:#60a5fa; font-size:0.76rem; flex-shrink:0; }
+    .rule-name { font-size:var(--rule-font,0.78rem); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); }
     th { color:var(--muted); font-weight:600; }
-    .changed { color:#60a5fa; font-weight:600; } .collision { color:var(--warn); font-weight:700; }
-    .banner { padding:10px 14px; border-radius:8px; background:#1e293b; border:1px solid var(--accent); font-size:0.9rem; }
-    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.78rem; background:#263244; color:var(--muted); }
-    .folder-bar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; align-items:center; }
+    .changed { color:#60a5fa; font-weight:600; } .collision { color:var(--warn); font-weight:700; } .unchanged { color:var(--muted); }
+    .crumbs { display:flex; align-items:center; flex-wrap:wrap; gap:3px; background:#0f141b; border:1px solid var(--border); border-radius:6px; padding:5px 8px; font-size:0.83rem; }
+    .crumbs a { color:#93c5fd; text-decoration:none; padding:1px 4px; border-radius:4px; }
+    .crumbs a:hover { background:#1e293b; }
+    dialog { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:18px; width:min(460px,92vw); }
+    dialog::backdrop { background:rgba(0,0,0,0.65); }
   </style>
 </head>
 <body>
@@ -40,14 +47,15 @@
   <div class="header">
     <div>
       <h1>ABR — Automatic Batch Renamer</h1>
-      <div style="font-size:0.84rem;color:var(--muted);">Extensions always preserved untouched • Full directory tree access</div>
+      <div style="font-size:0.8rem;color:var(--muted);">Extensions always preserved untouched • Color-coded preview</div>
     </div>
+    {% if msg %}<div class="toast">{{ msg }}</div>{% endif %}
     <div style="display:flex;gap:8px;align-items:center;">
       {% if undo_available %}
       <form method="post" action="/undo">
         <input type="hidden" name="dir" value="{{ cur_dir }}" />
         <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
-        <button type="submit" class="sec">↩ Undo Last Batch</button>
+        <button type="submit" class="sec">↩ Undo</button>
       </form>
       {% endif %}
       <form method="post" action="/apply" id="applyForm">
@@ -57,114 +65,168 @@
       </form>
     </div>
   </div>
-  {% if msg %}<div class="banner">{{ msg }}</div>{% endif %}
-  <div class="grid">
-    <div style="display:grid;gap:16px;align-content:start;">
-      <div class="card">
-        <h2>1. Saved Rules (Check to Chain)</h2>
+  <div class="board" id="board">
+    <div class="pane" id="pane1" style="width:245px;">
+      <div class="card" style="height:100%;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:8px;">
+          <h2>Rules (Check Any)</h2>
+          <div style="display:flex;gap:3px;">
+            <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" onclick="stepRuleFont(-0.06)" title="Smaller text">A-</button>
+            <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" onclick="stepRuleFont(0.06)" title="Larger text">A+</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <button type="button" style="flex:1;justify-content:center;padding:6px 8px;font-size:0.78rem;" onclick="document.getElementById('ruleModal').showModal()">+ New Rule</button>
+          <form method="post" action="/rules/seed-jf" style="margin:0;">
+            <input type="hidden" name="dir" value="{{ cur_dir }}" />
+            <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
+            <button type="submit" class="sec" style="padding:6px 8px;font-size:0.76rem;" title="Add starter Jellyfin cleanup rules">+ JF</button>
+          </form>
+        </div>
         {% if rules %}
         <form method="post" action="/rules/toggle">
           <input type="hidden" name="dir" value="{{ cur_dir }}" />
           <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
-          {% for r in rules %}
-          <div class="rule-item">
-            <label class="rule-left" style="margin:0;cursor:pointer;color:var(--text);">
+          {% for item in rules %}{% set r = item.obj %}
+          <div class="rule-item" title="{{ item.tip }}">
+            <label class="rule-left">
               <input type="checkbox" name="enabled_ids" value="{{ r.id }}" {% if r.enabled %}checked{% endif %} onchange="this.form.submit()" />
-              <span class="rule-name" title="{{ r.name }}">{{ r.name }}</span>
+              <span class="rule-badge">{{ item.icon }}</span>
+              <span class="rule-name">{{ r.name }}</span>
             </label>
-            <div style="display:flex;gap:4px;">
-              <button type="submit" formaction="/rules/{{ r.id }}/move/up" class="sec" style="padding:4px 7px;">↑</button>
-              <button type="submit" formaction="/rules/{{ r.id }}/move/down" class="sec" style="padding:4px 7px;">↓</button>
-              <button type="submit" formaction="/rules/{{ r.id }}/delete" class="warn" style="padding:4px 7px;">✕</button>
+            <div style="display:flex;gap:2px;">
+              <button type="submit" formaction="/rules/{{ r.id }}/move/up" class="sec" style="padding:2px 5px;font-size:0.7rem;">↑</button>
+              <button type="submit" formaction="/rules/{{ r.id }}/move/down" class="sec" style="padding:2px 5px;font-size:0.7rem;">↓</button>
+              <button type="submit" formaction="/rules/{{ r.id }}/delete" class="warn" style="padding:2px 5px;font-size:0.7rem;">✕</button>
             </div>
           </div>
           {% endfor %}
         </form>
         {% else %}
-        <p style="color:var(--muted);font-size:0.86rem;margin:0;">No saved rules yet. Add one below to save and toggle it anytime.</p>
+        <p style="color:var(--muted);font-size:0.8rem;margin:0;">Click <b>+ New Rule</b> or <b>+ JF</b> to create saved rules.</p>
         {% endif %}
-      </div>
-      <div class="card">
-        <h2>2. Add & Save New Rule</h2>
-        <form method="post" action="/rules/add">
-          <input type="hidden" name="dir" value="{{ cur_dir }}" />
-          <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
-          <label>Rule Label (Optional)</label>
-          <input type="text" name="name" placeholder="e.g. Strip release group tag" />
-          <label>Action</label>
-          <select name="action" id="actionSel" onchange="syncFields()">
-            <option value="replace">Replace (Swap Text)</option>
-            <option value="add">Add (Insert Text)</option>
-            <option value="remove">Remove (Delete Text / Position)</option>
-          </select>
-          <div id="block-replace">
-            <label>Find Text</label><input type="text" name="find_text" placeholder="Existing text to find" />
-            <label>Replace With</label><input type="text" name="replace_text" placeholder="Replacement text" />
-          </div>
-          <div id="block-add" style="display:none;">
-            <label>Insert Mode</label>
-            <select name="add_mode" id="addModeSel" onchange="syncFields()">
-              <option value="position">At Character Index (#)</option>
-              <option value="before">Before Matching Text</option>
-              <option value="after">After Matching Text</option>
-            </select>
-            <label>Text to Insert</label><input type="text" name="add_text" placeholder="Text to insert" />
-            <div id="add-pos-box"><label>Character Index (0 = start, -1 = end)</label><input type="number" name="add_position" value="0" /></div>
-            <div id="add-anchor-box" style="display:none;"><label>Anchor Text to Match</label><input type="text" name="anchor_text" placeholder="Existing text anchor" /></div>
-          </div>
-          <div id="block-remove" style="display:none;">
-            <label>Remove Mode</label>
-            <select name="remove_mode" id="remModeSel" onchange="syncFields()">
-              <option value="text">Matching Text</option>
-              <option value="position">By Position (Start + Length)</option><option value="brackets">Bracketed Tags [...]</option>
-            </select>
-            <div id="rem-text-box"><label>Text to Remove</label><input type="text" name="remove_text" placeholder="Exact text to remove" /></div>
-            <div id="rem-pos-box" style="display:none;" class="row">
-              <div><label>Start Index</label><input type="number" name="remove_start" value="0" min="0" /></div>
-              <div><label>Char Count</label><input type="number" name="remove_count" value="1" min="1" /></div>
-            </div>
-          </div>
-          <div id="match-opts" class="row" style="margin-top:4px;">
-            <div><label>Occurrence</label><select name="occurrence"><option value="all">All</option><option value="first">First</option><option value="last">Last</option></select></div>
-            <div><label>Case Matching</label><select name="case_sensitive"><option value="1">Case Sensitive</option><option value="">Ignore Case</option></select></div>
-          </div>
-          <button type="submit" style="width:100%;margin-top:14px;">+ Save Rule & Preview</button>
-        </form>
       </div>
     </div>
-    <div class="card">
-      <form method="get" action="/" style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
-        <input type="text" name="dir" value="{{ cur_dir }}" placeholder="~/Videos or /full/path" style="flex:1;min-width:240px;" />
-        <label style="margin:0;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" name="recursive" value="1" {% if recursive %}checked{% endif %} onchange="this.form.submit()" /> Subfolders</label>
-        <button type="submit" class="sec">Open Path</button>
-      </form>
-      <div class="folder-bar">
-        {% if parent_dir %}
-        <a class="btn sec" href="/?dir={{ parent_dir | urlencode }}&recursive={{ 1 if recursive else 0 }}">⬆ Parent</a>
-        {% endif %}
-        {% for sd in subdirs %}
-        <a class="btn sec" href="/?dir={{ (cur_dir + '/' + sd) | urlencode }}&recursive={{ 1 if recursive else 0 }}">📁 {{ sd }}</a>
-        {% endfor %}
+    <div class="splitter" data-left="pane1" title="Drag to resize"></div>
+    <div class="pane" id="pane2" style="flex:1 0 580px;">
+      <div class="card" style="height:100%;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <div class="crumbs" style="flex:1;min-width:260px;">
+            <span style="color:var(--muted);">📂</span>
+            {% for c in breadcrumbs %}
+              <a href="/?dir={{ c.path | urlencode }}&recursive={{ 1 if recursive else 0 }}">{{ c.label }}</a>
+              {% if not loop.last %}<span style="color:var(--muted);">/</span>{% endif %}
+            {% endfor %}
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="sec" onclick="document.getElementById('folderModal').showModal()">📂 Browse Folder</button>
+            <form method="get" action="/" style="margin:0;display:flex;align-items:center;gap:8px;">
+              <input type="hidden" name="dir" value="{{ cur_dir }}" />
+              <input type="text" name="ignore_exts" value="{{ ignore_exts }}" placeholder="Ignore ext: nfo, srt" title="Comma-separated extensions to exclude" style="width:155px;padding:5px 8px;font-size:0.8rem;" onchange="this.form.submit()" />
+              <label style="margin:0;display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text);">
+                <input type="checkbox" name="recursive" value="1" {% if recursive %}checked{% endif %} onchange="this.form.submit()" /> Subfolders
+              </label>
+            </form>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2>Live Preview ({{ preview|length }} files, <span style="color:#60a5fa;">{{ changed_count }} changing</span>)</h2>
+          <span style="font-size:0.76rem;color:var(--muted);"><span style="color:#60a5fa;">■</span> Will Rename &nbsp; <span style="color:var(--warn);">■</span> Collision</span>
+        </div>
+        <table>
+          <thead><tr><th style="width:30px;"><input type="checkbox" id="chkAll" checked onclick="toggleAllFiles(this)" /></th>{% if recursive %}<th>Subfolder</th>{% endif %}<th>Original Filename</th><th>New Filename</th></tr></thead>
+          <tbody>
+            {% for item in preview %}
+            <tr>
+              <td><input type="checkbox" class="file-chk" name="selected_files" form="applyForm" value="{{ item.full_path }}" data-changed="{{ 1 if item.changed else 0 }}" data-collision="{{ 1 if item.collision else 0 }}" checked /></td>
+              {% if recursive %}<td style="color:var(--muted);font-size:0.8rem;white-space:nowrap;">{{ item.rel_folder or "." }}</td>{% endif %}
+              <td>{{ item.old_name }}</td>
+              <td class="{% if item.collision %}collision{% elif item.changed %}changed{% else %}unchanged{% endif %}">{% if item.collision %}⚠ {% endif %}{{ item.new_name }}</td>
+            </tr>
+            {% else %}<tr><td colspan="4" style="color:var(--muted);">No files in this folder. Click <b>Browse Folder</b> above.</td></tr>{% endfor %}
+          </tbody>
+        </table>
       </div>
-      <h2 style="margin-bottom:10px;">Live Preview ({{ preview|length }} files, {{ changed_count }} changing)</h2>
-      {% if collision_count > 0 %}<div class="banner" style="border-color:var(--warn);margin-bottom:12px;">Warning: {{ collision_count }} collision(s) detected.</div>{% endif %}
-      <table>
-        <thead><tr><th style="width:32px;"><input type="checkbox" id="chkAll" checked onclick="toggleAllFiles(this)" title="Select / Deselect All" /></th>{% if recursive %}<th>Subfolder</th>{% endif %}<th>Original Filename</th><th>New Filename</th><th>Status</th></tr></thead>
-        <tbody>
-          {% for item in preview %}
-          <tr>
-            <td><input type="checkbox" class="file-chk" name="selected_files" form="applyForm" value="{{ item.full_path }}" data-changed="{{ 1 if item.changed else 0 }}" data-collision="{{ 1 if item.collision else 0 }}" checked /></td>
-            {% if recursive %}<td style="color:var(--muted);font-size:0.8rem;">{{ item.rel_folder or "." }}</td>{% endif %}
-            <td>{{ item.old_name }}</td>
-            <td class="{% if item.collision %}collision{% elif item.changed %}changed{% endif %}">{{ item.new_name }}</td>
-            <td>{% if item.collision %}<span class="pill" style="color:#fca5a5;">Collision</span>{% elif item.changed %}<span class="pill" style="color:#93c5fd;">Will Rename</span>{% else %}<span class="pill">Unchanged</span>{% endif %}</td>
-          </tr>
-          {% else %}<tr><td colspan="4" style="color:var(--muted);">No files found in this folder.</td></tr>{% endfor %}
-        </tbody>
-      </table>
     </div>
   </div>
 </div>
+<dialog id="ruleModal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <h3>Add & Save New Rule</h3>
+    <button type="button" class="sec" style="padding:3px 8px;" onclick="document.getElementById('ruleModal').close()">✕</button>
+  </div>
+  <form method="post" action="/rules/add">
+    <input type="hidden" name="dir" value="{{ cur_dir }}" />
+    <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
+    <label>Rule Label (Optional)</label>
+    <input type="text" name="name" placeholder="Auto-generated if left blank" />
+    <label>Action</label>
+    <select name="action" id="actionSel" onchange="syncFields()">
+      <option value="replace">⇄ Replace (Swap Text)</option>
+      <option value="add">＋ Add (Insert Text)</option>
+      <option value="remove">✂ Remove (Delete Text / Position)</option>
+    </select>
+    <div id="block-replace">
+      <label>Find Text</label><input type="text" name="find_text" placeholder="Existing text to find" />
+      <label>Replace With</label><input type="text" name="replace_text" placeholder="Replacement text" />
+    </div>
+    <div id="block-add" style="display:none;">
+      <label>Insert Mode</label>
+      <select name="add_mode" id="addModeSel" onchange="syncFields()">
+        <option value="position">At Character Index (#)</option>
+        <option value="before">Before Matching Text</option>
+        <option value="after">After Matching Text</option>
+      </select>
+      <label>Text to Insert</label><input type="text" name="add_text" placeholder="Text to insert" />
+      <div id="add-pos-box"><label>Character Index (0 = start, -1 = end)</label><input type="number" name="add_position" value="0" /></div>
+      <div id="add-anchor-box" style="display:none;"><label>Anchor Text to Match</label><input type="text" name="anchor_text" placeholder="Existing text anchor" /></div>
+    </div>
+    <div id="block-remove" style="display:none;">
+      <label>Remove Mode</label>
+      <select name="remove_mode" id="remModeSel" onchange="syncFields()">
+        <option value="text">Matching Text</option>
+        <option value="position">By Position (Start + Length)</option>
+        <option value="brackets">Bracketed Tags [...]</option>
+      </select>
+      <div id="rem-text-box"><label>Text to Remove</label><input type="text" name="remove_text" placeholder="Exact text to remove" /></div>
+      <div id="rem-pos-box" style="display:none;" class="row">
+        <div><label>Start Index</label><input type="number" name="remove_start" value="0" min="0" /></div>
+        <div><label>Char Count</label><input type="number" name="remove_count" value="1" min="1" /></div>
+      </div>
+    </div>
+    <div id="match-opts" class="row" style="margin-top:4px;">
+      <div><label>Occurrence</label><select name="occurrence"><option value="all">All</option><option value="first">First</option><option value="last">Last</option></select></div>
+      <div><label>Case Matching</label><select name="case_sensitive"><option value="1">Case Sensitive</option><option value="">Ignore Case</option></select></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button type="button" class="sec" style="flex:1;justify-content:center;" onclick="document.getElementById('ruleModal').close()">Cancel</button>
+      <button type="submit" style="flex:2;justify-content:center;">+ Save Rule</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="folderModal">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <h3>Select Folder</h3>
+    <button type="button" class="sec" style="padding:3px 8px;" onclick="document.getElementById('folderModal').close()">✕</button>
+  </div>
+  <form method="get" action="/" style="display:flex;gap:6px;margin-bottom:10px;">
+    <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
+    <input type="text" name="dir" value="{{ cur_dir }}" placeholder="~/Videos or /full/path" />
+    <button type="submit">Go</button>
+  </form>
+  <div style="max-height:280px;overflow-y:auto;display:grid;gap:4px;">
+    {% if parent_dir %}
+    <a class="btn sec" href="/?dir={{ parent_dir | urlencode }}&recursive={{ 1 if recursive else 0 }}">⬆ .. (Parent Folder)</a>
+    {% endif %}
+    {% for sd in subdirs %}
+    <a class="btn sec" href="/?dir={{ (cur_dir + '/' + sd) | urlencode }}&recursive={{ 1 if recursive else 0 }}">📁 {{ sd }}</a>
+    {% else %}
+    <div style="color:var(--muted);font-size:0.84rem;padding:6px;">No subfolders inside this directory.</div>
+    {% endfor %}
+  </div>
+</dialog>
+
 <script>
 function syncFields(){
   const a=document.getElementById('actionSel').value;
@@ -181,43 +243,15 @@ function syncFields(){
   document.getElementById('match-opts').style.display=m?'grid':'none';
 }
 syncFields();
-let ruleFontRem = parseFloat(localStorage.getItem('abr_rule_font') || '0.78');
-document.documentElement.style.setProperty('--rule-font', ruleFontRem.toFixed(2) + 'rem');
-function stepRuleFont(d) {
-  ruleFontRem = Math.min(1.10, Math.max(0.64, ruleFontRem + d));
-  document.documentElement.style.setProperty('--rule-font', ruleFontRem.toFixed(2) + 'rem');
-  localStorage.setItem('abr_rule_font', ruleFontRem.toFixed(2));
-}
-let lastChk = null;
-const chks = Array.from(document.querySelectorAll('.file-chk'));
-function updateSelCount() {
-  let count = 0, hasCollision = false;
-  chks.forEach(c => {
-    if (c.checked) {
-      if (c.dataset.changed === '1') count++;
-      if (c.dataset.collision === '1') hasCollision = true;
-    }
-  });
-  const span = document.getElementById('selCount');
-  const btn = document.getElementById('applyBtn');
-  if (span) span.textContent = count;
-  if (btn) btn.disabled = (count === 0 || hasCollision);
-}
-function toggleAllFiles(master) {
-  chks.forEach(c => { c.checked = master.checked; });
-  updateSelCount();
-}
-chks.forEach(chk => {
-  chk.addEventListener('click', e => {
-    if (e.shiftKey && lastChk) {
-      const a = chks.indexOf(chk), b = chks.indexOf(lastChk);
-      const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
-      for (let i = lo; i <= hi; i++) chks[i].checked = chk.checked;
-    }
-    lastChk = chk;
-    updateSelCount();
-  });
-});
+let ruleFontRem=parseFloat(localStorage.getItem('abr_rule_font')||'0.78');
+document.documentElement.style.setProperty('--rule-font',ruleFontRem.toFixed(2)+'rem');
+function stepRuleFont(d){ruleFontRem=Math.min(1.10,Math.max(0.64,ruleFontRem+d));document.documentElement.style.setProperty('--rule-font',ruleFontRem.toFixed(2)+'rem');localStorage.setItem('abr_rule_font',ruleFontRem.toFixed(2));}
+const savedW=localStorage.getItem('abr_pane1');if(savedW)document.getElementById('pane1').style.width=savedW+'px';
+document.querySelectorAll('.splitter').forEach(sp=>{sp.addEventListener('mousedown',e=>{e.preventDefault();sp.classList.add('active');const L=document.getElementById(sp.dataset.left),sx=e.clientX,sw=L.getBoundingClientRect().width;const mv=ev=>{const nw=Math.max(210,Math.round(sw+(ev.clientX-sx)));L.style.width=nw+'px';localStorage.setItem('abr_'+L.id,nw);};const up=()=>{sp.classList.remove('active');window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);};window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);});});
+let lastChk=null;const chks=Array.from(document.querySelectorAll('.file-chk'));
+function updateSelCount(){let c=0,col=false;chks.forEach(x=>{if(x.checked){if(x.dataset.changed==='1')c++;if(x.dataset.collision==='1')col=true;}});document.getElementById('selCount').textContent=c;document.getElementById('applyBtn').disabled=(c===0||col);}
+function toggleAllFiles(m){chks.forEach(x=>{x.checked=m.checked;});updateSelCount();}
+chks.forEach(x=>{x.addEventListener('click',e=>{if(e.shiftKey&&lastChk){const a=chks.indexOf(x),b=chks.indexOf(lastChk);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)chks[i].checked=x.checked;}lastChk=x;updateSelCount();});});
 updateSelCount();
 </script>
 </body>

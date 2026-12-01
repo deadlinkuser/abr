@@ -35,15 +35,44 @@ def _resolve_dir(raw_path: str) -> Path:
     return resolved
 
 
-def _build_preview(directory: Path, rules: list[RenameRule], recursive: bool = False) -> list[dict[str, Any]]:
+SETTINGS_FILE = DATA_DIR / "settings.json"
+
+
+def _load_ignore_exts() -> str:
+    if not SETTINGS_FILE.exists():
+        return ""
+    try:
+        import json
+        return str(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("ignore_exts", ""))
+    except Exception:
+        return ""
+
+
+def _save_ignore_exts(raw: str) -> None:
+    import json
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    SETTINGS_FILE.write_text(json.dumps({"ignore_exts": raw.strip()}, indent=2), encoding="utf-8")
+
+
+def _parse_ext_set(raw: str) -> set[str]:
+    exts: set[str] = set()
+    for token in raw.replace(",", " ").split():
+        cleaned = token.strip().lower().lstrip(".")
+        if cleaned:
+            exts.add(f".{cleaned}")
+    return exts
+
+
+def _build_preview(directory: Path, rules: list[RenameRule], recursive: bool = False, ignore_exts: set[str] | None = None) -> list[dict[str, Any]]:
     if not directory.exists():
         return []
     files = sorted(directory.rglob("*") if recursive else directory.iterdir(), key=lambda p: str(p).lower())
     items: list[dict[str, Any]] = []
     seen_targets: dict[str, int] = {}
 
+    skip_exts = ignore_exts or set()
     for f in files:
-        if not f.is_file() or f.name.startswith("."):
+        if not f.is_file() or f.name.startswith(".") or f.suffix.lower() in skip_exts:
             continue
         new_name = transform_filename(f.name, rules)
         target_path = f.parent / new_name
@@ -72,11 +101,37 @@ def _build_preview(directory: Path, rules: list[RenameRule], recursive: bool = F
     return items
 
 
+def _rule_badge(r: RenameRule) -> tuple[str, str]:
+    if r.action == "replace":
+        return "⇄", f"Replace '{r.find_text}' with '{r.replace_text}' ({r.occurrence})"
+    if r.action == "add":
+        where = f"at index {r.add_position}" if r.add_mode == "position" else f"{r.add_mode} '{r.anchor_text}' ({r.occurrence})"
+        return "＋", f"Add '{r.add_text}' {where}"
+    if r.remove_mode == "brackets":
+        return "✂", f"Remove [Bracketed Tags] ({r.occurrence})"
+    if r.remove_mode == "position":
+        return "✂", f"Remove {r.remove_count} chars at index {r.remove_start}"
+    return "✂", f"Remove '{r.remove_text}' ({r.occurrence})"
+
+
+def _breadcrumbs(path: Path) -> list[dict[str, str]]:
+    crumbs: list[dict[str, str]] = []
+    acc = Path("/")
+    crumbs.append({"label": "/", "path": "/"})
+    for part in path.parts[1:]:
+        acc = acc / part
+        crumbs.append({"label": part, "path": str(acc)})
+    return crumbs
+
+
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request, dir: str = "", recursive: int = 0, msg: str = "") -> HTMLResponse:
+def index(request: Request, dir: str = "", recursive: int = 0, ignore_exts: str | None = None, msg: str = "") -> HTMLResponse:
     current_dir = _resolve_dir(dir)
+    if ignore_exts is not None:
+        _save_ignore_exts(ignore_exts)
+    active_ignore = _load_ignore_exts()
     rules = store.load_rules()
-    preview = _build_preview(current_dir, rules, recursive=bool(recursive))
+    preview = _build_preview(current_dir, rules, recursive=bool(recursive), ignore_exts=_parse_ext_set(active_ignore))
     undo_available = len(store.load_undo()) > 0
     subdirs = sorted([d.name for d in current_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]) if current_dir.exists() else []
     parent_dir = str(current_dir.parent) if current_dir.parent != current_dir else ""
@@ -88,12 +143,14 @@ def index(request: Request, dir: str = "", recursive: int = 0, msg: str = "") ->
         request,
         "index.html",
         {
-            "rules": rules,
+            "rules": [{"obj": r, "icon": _rule_badge(r)[0], "tip": _rule_badge(r)[1]} for r in rules],
+            "breadcrumbs": _breadcrumbs(current_dir),
             "preview": preview,
             "cur_dir": str(current_dir),
             "parent_dir": parent_dir,
             "subdirs": subdirs,
             "recursive": bool(recursive),
+            "ignore_exts": active_ignore,
             "changed_count": changed_count,
             "collision_count": collision_count,
             "undo_available": undo_available,
@@ -188,7 +245,7 @@ def delete_rule(rule_id: str, dir: str = Form(""), recursive: int = Form(0)) -> 
 def apply_rename(dir: str = Form(""), recursive: int = Form(0), selected_files: list[str] = Form([])) -> RedirectResponse:
     current_dir = _resolve_dir(dir)
     rules = store.load_rules()
-    preview = _build_preview(current_dir, rules, recursive=bool(recursive))
+    preview = _build_preview(current_dir, rules, recursive=bool(recursive), ignore_exts=_parse_ext_set(_load_ignore_exts()))
     selected_set = set(selected_files)
 
     active_items = [item for item in preview if item["full_path"] in selected_set]
