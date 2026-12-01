@@ -101,6 +101,14 @@ def _build_preview(directory: Path, rules: list[RenameRule], recursive: bool = F
     return items
 
 
+def _clean_rule_label(r: RenameRule) -> str:
+    lbl = r.name.strip()
+    for prefix in ("Replace ", "Add ", "Remove "):
+        if lbl.startswith(prefix):
+            return lbl[len(prefix):]
+    return lbl
+
+
 def _rule_badge(r: RenameRule) -> tuple[str, str]:
     if r.action == "replace":
         return "⇄", f"Replace '{r.find_text}' with '{r.replace_text}' ({r.occurrence})"

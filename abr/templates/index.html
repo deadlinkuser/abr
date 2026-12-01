@@ -92,7 +92,7 @@
             <label class="rule-left">
               <input type="checkbox" name="enabled_ids" value="{{ r.id }}" {% if r.enabled %}checked{% endif %} onchange="this.form.submit()" />
               <span class="rule-badge">{{ item.icon }}</span>
-              <span class="rule-name">{{ r.name }}</span>
+              <span class="rule-name">{{ item.label }}</span>
             </label>
             <div style="display:flex;gap:2px;">
               <button type="submit" formaction="/rules/{{ r.id }}/move/up" class="sec" style="padding:2px 5px;font-size:0.7rem;">↑</button>
