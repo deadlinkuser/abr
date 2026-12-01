@@ -30,7 +30,13 @@
     .rule-item { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:5px 6px; border:1px solid var(--border); border-radius:6px; margin-bottom:5px; background:#121822; }
     .rule-left { display:flex; align-items:center; gap:6px; flex:1; min-width:0; margin:0; cursor:pointer; color:var(--text); }
     .rule-badge { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:4px; background:#1e293b; color:#60a5fa; font-size:0.76rem; flex-shrink:0; }
-    .rule-name { font-size:var(--rule-font,0.78rem); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rule-item.rule-col { border-color:var(--warn); background:#2a1216; }
+    .rule-item.rule-col .rule-name { color:#fca5a5; font-weight:700; }
+    .rule-text { display:flex; flex-direction:column; min-width:0; flex:1; }
+    .rule-trow { display:flex; align-items:center; gap:4px; min-width:0; }
+    .rule-name { font-size:var(--rule-font,0.78rem); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .jf-tag { font-size:0.62rem; font-weight:700; padding:1px 4px; border-radius:3px; background:#1e3a5f; color:#93c5fd; flex-shrink:0; }
+    .rule-sub { font-size:0.66rem; color:var(--muted); line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     table { width:100%; border-collapse:collapse; font-size:0.86rem; }
     th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); }
     th { color:var(--muted); font-weight:600; }
@@ -88,11 +94,11 @@
           <input type="hidden" name="dir" value="{{ cur_dir }}" />
           <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
           {% for item in rules %}{% set r = item.obj %}
-          <div class="rule-item" title="{{ item.tip }}">
+          <div class="rule-item{% if item.collision %} rule-col{% endif %}" title="{{ item.tip }}">
             <label class="rule-left">
               <input type="checkbox" name="enabled_ids" value="{{ r.id }}" {% if r.enabled %}checked{% endif %} onchange="this.form.submit()" />
               <span class="rule-badge">{{ item.icon }}</span>
-              <span class="rule-name">{{ item.label }}</span>
+              <div class="rule-text"><div class="rule-trow">{% if item.is_jf %}<span class="jf-tag">JF</span>{% endif %}<span class="rule-name">{% if item.collision %}⚠ {% endif %}{{ item.label }}</span></div>{% if item.sub %}<span class="rule-sub">{{ item.sub }}</span>{% endif %}</div>
             </label>
             <div style="display:flex;gap:2px;">
               <button type="submit" formaction="/rules/{{ r.id }}/move/up" class="sec" style="padding:2px 5px;font-size:0.7rem;">↑</button>

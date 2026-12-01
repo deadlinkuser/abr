@@ -101,6 +101,21 @@ def _build_preview(directory: Path, rules: list[RenameRule], recursive: bool = F
     return items
 
 
+def _culprits(files, rules):
+    cur = {str(f): f.name for f in files}
+    bad, prev = set(), set()
+    for r in rules:
+        if not r.enabled: continue
+        seen = {}
+        for f in files:
+            cur[str(f)] = transform_filename(cur[str(f)], [r])
+            k = str(f.parent / cur[str(f)]).lower()
+            seen[k] = seen.get(k, 0) + 1
+        dups = {k for k, c in seen.items() if c > 1}
+        if dups - prev: bad.add(r.id)
+        prev = dups
+    return bad
+
 def _clean_rule_label(r: RenameRule) -> str:
     lbl = r.name.strip()
     for prefix in ("Replace ", "Add ", "Remove "):
@@ -109,6 +124,14 @@ def _clean_rule_label(r: RenameRule) -> str:
     return lbl
 
 
+JF_SUBS = {
+    "Strip [Bracketed Tags]": "Removes [tags] like [1080p]",
+    "Dots -> Spaces": "Replaces '.' with spaces",
+    "Underscores -> Spaces": "Replaces '_' with spaces",
+    "Strip 1080p": "Removes '1080p' tag",
+    "Strip 2160p": "Removes '2160p' tag",
+    "Insert ' - ' before S01E": "Formats 'Show - S01E01'",
+}
 JF_TIPS = {
     "Strip [Bracketed Tags]": "Removes anything inside [square brackets] such as release groups or codec tags (e.g. [1080p], [AV1]).",
     "Dots -> Spaces": "Replaces every period (.) in the filename stem with a space (file extension is never touched).",
@@ -150,7 +173,10 @@ def index(request: Request, dir: str = "", recursive: int = 0, ignore_exts: str 
         _save_ignore_exts(ignore_exts)
     active_ignore = _load_ignore_exts()
     rules = store.load_rules()
-    preview = _build_preview(current_dir, rules, recursive=bool(recursive), ignore_exts=_parse_ext_set(active_ignore))
+    sk = _parse_ext_set(active_ignore)
+    preview = _build_preview(current_dir, rules, recursive=bool(recursive), ignore_exts=sk)
+    fs = [Path(x["full_path"]) for x in preview]
+    bad_ids = _culprits(fs, rules)
     undo_available = len(store.load_undo()) > 0
     subdirs = sorted([d.name for d in current_dir.iterdir() if d.is_dir() and not d.name.startswith(".")]) if current_dir.exists() else []
     parent_dir = str(current_dir.parent) if current_dir.parent != current_dir else ""
