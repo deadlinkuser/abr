@@ -168,7 +168,7 @@ def _breadcrumbs(path: Path) -> list[dict[str, str]]:
 
 @app.get("/api/dirs")
 def api_dirs(path: str = ""):
-    p = _safe_dir(path)
+    p = _resolve_dir(path)
     subs = [d.name for d in sorted(p.iterdir(), key=lambda x: x.name.lower()) if d.is_dir() and not d.name.startswith(".")] if p.exists() else []
     return {"path": str(p), "dirs": subs}
 
