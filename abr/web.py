@@ -262,13 +262,16 @@ def seed_jellyfin_rules(dir: str = Form(""), recursive: int = Form(0)) -> Redire
     ]
     jf_names = {s.name for s in starters}
     legacy_jf = {"[Bracketed Tags] (all)", "'.' -> ' ' (all)", "'_' -> ' ' (all)", "'1080p' (all)", "'2160p' (all)", "' - ' before 'S01E' (first)"}
-    rules = [r for r in rules if r.name not in legacy_jf]
+    all_jf = jf_names | legacy_jf
+
+    if any(r.name in all_jf for r in rules):
+        rules = [r for r in rules if r.name not in all_jf]
+        store.save_rules(rules)
+        return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Removed+Jellyfin+starter+rules", status_code=303)
+
     for r in rules:
-        r.enabled = r.name in jf_names
-    existing = {r.name for r in rules}
-    for s in starters:
-        if s.name not in existing:
-            rules.append(s)
+        r.enabled = False
+    rules.extend(starters)
     store.save_rules(rules)
     return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Activated+Jellyfin+starter+rules", status_code=303)
 
