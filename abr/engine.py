@@ -18,6 +18,7 @@ class RenameRule:
     name: str = ""
     action: ActionType = "replace"
     enabled: bool = True
+    group: str = ""
     # Common text-matching options
     occurrence: OccurrenceMode = "all"
     case_sensitive: bool = True
