@@ -101,7 +101,7 @@
               <div class="rule-text"><div class="rule-trow">{% if item.is_jf %}<span class="jf-tag">JF</span>{% endif %}<span class="rule-name">{% if item.collision %}⚠ {% endif %}{{ item.label }}</span></div>{% if item.sub %}<span class="rule-sub">{{ item.sub }}</span>{% endif %}</div>
             </label>
             <div style="display:flex;gap:2px;">
-              <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" data-rule='{{ r.to_dict() | tojson }}' onclick="openRuleModal(JSON.parse(this.dataset.rule))" title="Edit rule">✎</button>
+              <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" data-rule='{{ r.__dict__ | tojson }}' onclick="openRuleModal(JSON.parse(this.dataset.rule))" title="Edit rule">✎</button>
               <button type="submit" formaction="/rules/{{ r.id }}/move/up" class="sec" style="padding:2px 5px;font-size:0.7rem;">↑</button>
               <button type="submit" formaction="/rules/{{ r.id }}/move/down" class="sec" style="padding:2px 5px;font-size:0.7rem;">↓</button>
               <button type="submit" formaction="/rules/{{ r.id }}/delete" class="warn" style="padding:2px 5px;font-size:0.7rem;">✕</button>
