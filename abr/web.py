@@ -249,6 +249,29 @@ def delete_rule(rule_id: str, dir: str = Form(""), recursive: int = Form(0)) -> 
     return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Deleted+rule", status_code=303)
 
 
+@app.post("/rules/seed-jf")
+def seed_jellyfin_rules(dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
+    rules = store.load_rules()
+    for r in rules:
+        r.enabled = False
+    existing = {r.name for r in rules}
+    starters = [
+        RenameRule(name="[Bracketed Tags] (all)", action="remove", enabled=False, remove_mode="brackets", occurrence="all"),
+        RenameRule(name="'.' -> ' ' (all)", action="replace", enabled=False, find_text=".", replace_text=" ", occurrence="all"),
+        RenameRule(name="'_' -> ' ' (all)", action="replace", enabled=False, find_text="_", replace_text=" ", occurrence="all"),
+        RenameRule(name="'1080p' (all)", action="remove", enabled=False, remove_mode="text", remove_text="1080p", occurrence="all", case_sensitive=False),
+        RenameRule(name="'2160p' (all)", action="remove", enabled=False, remove_mode="text", remove_text="2160p", occurrence="all", case_sensitive=False),
+        RenameRule(name="' - ' before 'S01E' (first)", action="add", enabled=False, add_mode="before", anchor_text="S01E", add_text=" - ", occurrence="first", case_sensitive=False),
+    ]
+    added = 0
+    for s in starters:
+        if s.name not in existing:
+            rules.append(s)
+            added += 1
+    store.save_rules(rules)
+    return RedirectResponse(url=f"/?dir={dir}&recursive={recursive}&msg=Added+{added}+starter+JF+rule(s)", status_code=303)
+
+
 @app.post("/apply")
 def apply_rename(dir: str = Form(""), recursive: int = Form(0), selected_files: list[str] = Form([])) -> RedirectResponse:
     current_dir = _resolve_dir(dir)
