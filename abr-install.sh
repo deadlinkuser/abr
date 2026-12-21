@@ -74,7 +74,7 @@ case "$ACTION" in
             touch "$DATA_DIR/data/.systemd_upgrade_ready"
             printf "[Unit]\nDescription=Watch for ABR Web UI upgrade requests\n\n[Path]\nPathExists=%s/data/.upgrade_requested\n\n[Install]\nWantedBy=default.target\n" "$DATA_DIR" > "$HOME/.config/systemd/user/abr-upgrade.path"
             printf "[Unit]\nDescription=Run ABR host upgrade\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/env bash -c 'rm -f \"%s/data/.upgrade_requested\" && \"%s/abr-install.sh\" --upgrade'\n" "$DATA_DIR" "$HOME" > "$HOME/.config/systemd/user/abr-upgrade.service"
-            systemctl --user daemon-reload; systemctl --user enable --now abr-upgrade.path; systemctl --user restart abr.service
+            systemctl --user daemon-reload; systemctl --user enable --now abr-upgrade.path; systemctl --user stop abr.service 2>/dev/null || true; "$RUNTIME" stop abr >/dev/null 2>&1 || true; "$RUNTIME" rm -f abr >/dev/null 2>&1 || true; systemctl --user start abr.service
             echo "[ABR] Upgraded and restarted abr.service."
         fi; exit 0 ;;
 esac
