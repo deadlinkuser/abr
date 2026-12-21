@@ -7,10 +7,10 @@ IMAGE_REF="${ABR_IMAGE:-ghcr.io/deadlinkuser/abr:latest}"
 DATA_DIR="${ABR_DATA_DIR:-$HOME/containers/abr}"
 BACKUP_DIR="${ABR_BACKUP_DIR:-$HOME/backups/abr}"
 QUADLET_FILE="$HOME/.config/containers/systemd/abr.container"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)"
 
 if [[ ! -f "${BASH_SOURCE[0]:-}" && ! -f "$HOME/abr-install.sh" ]]; then
-    RAW_HOST="raw." + "githubusercontent.com"
+    RAW_HOST="raw.githubusercontent.com"
     curl -fsSL "https://${RAW_HOST}/deadlinkuser/abr/main/abr-install.sh" -o "$HOME/abr-install.sh" && chmod +x "$HOME/abr-install.sh" || true
 fi
 
@@ -83,7 +83,7 @@ if [[ -f "$QUADLET_FILE" || -d "$DATA_DIR/data" ]]; then
     echo "[ABR] Existing installation detected at $DATA_DIR."
     read -r -p "Switch to --upgrade to back up data and preserve your settings? (Y/n): " USE_UPG
     if [[ "${USE_UPG,,}" != "n" && "${USE_UPG,,}" != "no" ]]; then
-        exec "$0" --upgrade
+        exec "${BASH_SOURCE[0]:-$HOME/abr-install.sh}" --upgrade
     fi
     backup_config
 fi
