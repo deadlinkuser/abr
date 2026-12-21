@@ -97,8 +97,8 @@
           <input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" />
           {% for sec in grouped_sections %}
           <details class="grp-box" data-grp="{{ sec.name }}" open>
-            <summary>{{ sec.name }} ({{ sec.items | length }})</summary>
-            {% for item in sec.items %}{% set r = item.obj %}
+            <summary>{{ sec.name }} ({{ sec['items'] | length }})</summary>
+            {% for item in sec['items'] %}{% set r = item.obj %}
             <div class="rule-item{% if item.collision %} rule-col{% elif item.unused %} rule-unused{% endif %}" title="{{ item.tip }}">
               <label class="rule-left">
                 <input type="checkbox" name="enabled_ids" value="{{ r.id }}" {% if r.enabled %}checked{% endif %} onchange="this.form.submit()" />
