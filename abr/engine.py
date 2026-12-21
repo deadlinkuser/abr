@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -8,8 +9,12 @@ from typing import Literal
 
 ActionType = Literal["add", "replace", "remove"]
 AddMode = Literal["position", "before", "after"]
-RemoveMode = Literal["text", "position", "brackets"]
+RemoveMode = Literal["text", "position", "brackets", "parens", "version", "trim"]
 OccurrenceMode = Literal["first", "last", "all"]
+
+_VERSION_TAG_RE = re.compile(r"(?:^|(?<=[\s._\-\(\[]))v\d{1,2}(?=$|[\s._\-\)\]])", re.IGNORECASE)
+_EPISODE_PARENS_TAIL_RE = re.compile(r"(\bS\d{1,2}E\d{1,3}\b.*?)\s*\([^)]*\).*$", re.IGNORECASE)
+_ANY_PARENS_RE = re.compile(r"\([^)]*\)")
 
 
 @dataclass
@@ -19,18 +24,14 @@ class RenameRule:
     action: ActionType = "replace"
     enabled: bool = True
     group: str = ""
-    # Common text-matching options
     occurrence: OccurrenceMode = "all"
     case_sensitive: bool = True
-    # Add options
     add_mode: AddMode = "position"
     add_text: str = ""
     add_position: int = 0
     anchor_text: str = ""
-    # Replace options
     find_text: str = ""
     replace_text: str = ""
-    # Remove options
     remove_mode: RemoveMode = "text"
     remove_text: str = ""
     remove_start: int = 0
@@ -72,10 +73,7 @@ def apply_single_rule_to_stem(stem: str, rule: RenameRule) -> str:
             return stem
         if rule.add_mode == "position":
             pos = rule.add_position
-            if pos < 0:
-                insert_at = max(0, len(stem) + pos + 1)
-            else:
-                insert_at = min(len(stem), pos)
+            insert_at = max(0, len(stem) + pos + 1) if pos < 0 else min(len(stem), pos)
             return stem[:insert_at] + rule.add_text + stem[insert_at:]
 
         matches = _select_indices(
@@ -88,9 +86,9 @@ def apply_single_rule_to_stem(stem: str, rule: RenameRule) -> str:
         out = stem
         for idx in reversed(matches):
             insert_at = idx if rule.add_mode == "before" else idx + anchor_len
-            if rule.add_mode == "before" and rule.add_text and out[:insert_at].endswith(rule.add_text):
+            if rule.add_mode == "before" and out[:insert_at].endswith(rule.add_text):
                 continue
-            if rule.add_mode == "after" and rule.add_text and out[insert_at:].startswith(rule.add_text):
+            if rule.add_mode == "after" and out[insert_at:].startswith(rule.add_text):
                 continue
             out = out[:insert_at] + rule.add_text + out[insert_at:]
         return out
@@ -128,6 +126,24 @@ def apply_single_rule_to_stem(stem: str, rule: RenameRule) -> str:
             for s, e in reversed(chosen):
                 out = out[:s] + out[e:]
             return " ".join(out.split())
+
+        if rule.remove_mode == "parens":
+            # Strip parenthetical tags after S01E01 (and trailing release metadata) or general (...) tags
+            if _EPISODE_PARENS_TAIL_RE.search(stem):
+                out = _EPISODE_PARENS_TAIL_RE.sub(r"\1", stem)
+            else:
+                count = 1 if rule.occurrence in {"first", "last"} else 0
+                out = _ANY_PARENS_RE.sub("", stem, count=count)
+            return " ".join(out.split()).rstrip(" -._")
+
+        if rule.remove_mode == "version":
+            count = 1 if rule.occurrence in {"first", "last"} else 0
+            out = _VERSION_TAG_RE.sub("", stem, count=count)
+            return " ".join(out.split()).rstrip(" -._")
+
+        if rule.remove_mode == "trim":
+            return " ".join(stem.split()).strip()
+
         if rule.remove_mode == "position":
             start = max(0, rule.remove_start)
             count = max(0, rule.remove_count)
@@ -150,15 +166,24 @@ def apply_single_rule_to_stem(stem: str, rule: RenameRule) -> str:
     return stem
 
 
-def transform_filename(filename: str, rules: list[RenameRule]) -> str:
+def transform_filename_with_hits(filename: str, rules: list[RenameRule]) -> tuple[str, set[str]]:
     p = Path(filename)
     stem = p.stem
     suffix = p.suffix  # Always preserved untouched
+    matched_ids: set[str] = set()
     for rule in rules:
         if rule.enabled:
-            stem = apply_single_rule_to_stem(stem, rule)
+            updated = apply_single_rule_to_stem(stem, rule)
+            if updated != stem:
+                matched_ids.add(rule.id)
+                stem = updated
     safe_stem = stem.strip() or p.stem
-    return f"{safe_stem}{suffix}"
+    return f"{safe_stem}{suffix}", matched_ids
+
+
+def transform_filename(filename: str, rules: list[RenameRule]) -> str:
+    new_name, _ = transform_filename_with_hits(filename, rules)
+    return new_name
 
 
 class RuleStore:
