@@ -37,6 +37,12 @@ Then open **`http://127.0.0.1:8490`** in your browser.
 ---
 
 
+
+## Accessing ABR
+
+* **On the host computer:** Open **`http://127.0.0.1:8490`** in your browser.
+* **From other devices on your LAN:** During setup, answer **`y`** when prompted **`Allow LAN access? (y/N)`** (and optionally set a Web GUI username/password, or configure it anytime via the top-bar **Security** button), then open **`http://<your-host-lan-ip>:8490`**.
+
 ## Companion Projects
 
 * **[AVF — Automatic Video Finder](https://github.com/deadlinkuser/avf):** Read-only media library scanner that finds oversized or legacy-codec folders and queues them directly into AVE.

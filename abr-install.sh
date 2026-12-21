@@ -142,4 +142,15 @@ else
     [[ -n "$WEB_PASS" ]] && RUN_ARGS+=(-e "ABR_WEB_USER=$WEB_USER" -e "ABR_WEB_PASSWORD=$WEB_PASS")
     "$RUNTIME" run "${RUN_ARGS[@]}" "$IMAGE_REF" >/dev/null
 fi
-echo "[ABR] Ready on http://127.0.0.1:$WEB_PORT"
+LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+echo ""
+echo "=========================================="
+echo "  ABR is ready!                           "
+echo "  This computer: http://127.0.0.1:$WEB_PORT"
+if [[ "$BIND_IP" == "0.0.0.0" && -n "$LAN_IP" ]]; then
+    echo "  LAN devices:   http://$LAN_IP:$WEB_PORT"
+else
+    echo "  LAN access:    Disabled (localhost only — re-run installer and answer 'y' to enable)"
+fi
+echo "  (Use http://, not https://)             "
+echo "=========================================="
