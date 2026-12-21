@@ -24,7 +24,7 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 
 SYSTEM_SKIP_DIRS = {
     "lost+found", "$recycle.bin", "system volume information",
-    "__pycache__", "node_modules", ".git", "snap",
+    "__pycache__", "node_modules", ".git", "snap", "thinclient_drives", "gvfs",
 }
 
 store = RuleStore(DATA_DIR)
@@ -114,7 +114,12 @@ def _build_preview(
 
     skip_exts = ignore_exts or {".log"}
     for f in files:
-        if not f.is_file() or f.name.startswith(".") or f.suffix.lower() in skip_exts:
+        try:
+            if not f.is_file():
+                continue
+        except OSError:
+            continue
+        if f.name.startswith(".") or f.suffix.lower() in skip_exts:
             continue
         new_name, hits = transform_filename_with_hits(f.name, rules)
         matched_rule_ids.update(hits)
@@ -231,7 +236,10 @@ def api_dirs(path: str = "", show_all: int = 0):
     subs: list[str] = []
     if p.exists():
         for d in sorted(p.iterdir(), key=lambda x: x.name.lower()):
-            if not d.is_dir() or d.name.startswith("."):
+            try:
+                if not d.is_dir() or d.name.startswith("."):
+                    continue
+            except OSError:
                 continue
             low = d.name.lower()
             if low in SYSTEM_SKIP_DIRS:
