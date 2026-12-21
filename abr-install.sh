@@ -79,6 +79,15 @@ case "$ACTION" in
         fi; exit 0 ;;
 esac
 
+if [[ -f "$QUADLET_FILE" || -d "$DATA_DIR/data" ]]; then
+    echo "[ABR] Existing installation detected at $DATA_DIR."
+    read -r -p "Switch to --upgrade to back up data and preserve your settings? (Y/n): " USE_UPG
+    if [[ "${USE_UPG,,}" != "n" && "${USE_UPG,,}" != "no" ]]; then
+        exec "$0" --upgrade
+    fi
+    backup_config
+fi
+
 RUNTIME="$(detect_runtime)"
 read -r -p "Host data path [$DATA_DIR]: " INPUT_DATA_DIR
 DATA_DIR="${INPUT_DATA_DIR:-$DATA_DIR}"; DATA_DIR="${DATA_DIR/#\~/$HOME}"
