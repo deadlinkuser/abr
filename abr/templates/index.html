@@ -53,7 +53,7 @@
   <div class="header">
     <div><h1>ABR — Automatic Batch Renamer</h1><div style="font-size:0.8rem;color:var(--muted);">Extensions always preserved untouched • Colorblind-safe preview</div></div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-      <button type="button" class="sec" onclick="checkUpdates()">Check for Updates</button>
+      <button type="button" class="sec" onclick="checkUpdates()">Check for Updates</button><button type="button" onclick="const addr=['deadlinkuser','proton.me'].join('@'); window.location.href='mailto:'+addr+'?subject='+encodeURIComponent('[ABR Feedback / Bug Report]')+'&body='+encodeURIComponent('Describe what happened or paste your rule/filename example below:\n\n');">Email Feedback</button>
       <button type="button" class="sec" onclick="document.getElementById('authModal').showModal()">Security{{ ' (On)' if auth_enabled else '' }}</button>
       {% if auth_enabled %}<form method="post" action="logout" style="margin:0;"><button type="submit" class="sec">Lock</button></form>{% endif %}
       <a id="lnk-avf" href="http://127.0.0.1:8489" class="btn sec">Open AVF</a><a id="lnk-ave" href="http://127.0.0.1:8488" class="btn sec">Open AVE</a>
