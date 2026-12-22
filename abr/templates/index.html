@@ -343,5 +343,22 @@ if(window.openTreeBtn)openTreeBtn.onclick=()=>{location.href=`./?dir=${encodeURI
 async function checkUpdates(){const dlg=document.getElementById('updateModal'),msg=document.getElementById('updateMsg'),btn=document.getElementById('upgradeNowBtn'),cli=document.getElementById('updateCliBox');msg.textContent='Checking GitHub for updates...';btn.style.display='none';cli.style.display='none';dlg.showModal();try{const r=await fetch('api/check-updates'),d=await r.json();msg.textContent=d.message||'Done';if(d.update_available){if(d.can_1click)btn.style.display='inline-flex';else cli.style.display='block';}}catch(e){msg.textContent='Update check failed.';}}
 async function triggerUpgrade(){const msg=document.getElementById('updateMsg'),btn=document.getElementById('upgradeNowBtn');btn.disabled=true;btn.textContent='Upgrading...';try{const r=await fetch('api/upgrade',{method:'POST'}),d=await r.json();msg.textContent=d.message||'Upgrading...';if(r.ok)setTimeout(()=>{const p=setInterval(async()=>{try{const x=await fetch('./');if(x.ok){clearInterval(p);location.reload();}}catch(e){}},2500);},5000);}catch(e){msg.textContent='Upgrade trigger failed.';}}
 </script>
+<script>
+(function() {
+  const rs = document.getElementById("rulesScroll");
+  const fs = document.getElementById("filesScroll");
+  const savedRs = sessionStorage.getItem("abr_rules_scroll");
+  const savedFs = sessionStorage.getItem("abr_files_scroll");
+  if (rs && savedRs !== null) rs.scrollTop = parseInt(savedRs, 10) || 0;
+  if (fs && savedFs !== null) fs.scrollTop = parseInt(savedFs, 10) || 0;
+  const saveScroll = () => {
+    if (rs) sessionStorage.setItem("abr_rules_scroll", String(rs.scrollTop));
+    if (fs) sessionStorage.setItem("abr_files_scroll", String(fs.scrollTop));
+  };
+  if (rs) rs.addEventListener("scroll", saveScroll, { passive: true });
+  if (fs) fs.addEventListener("scroll", saveScroll, { passive: true });
+  document.addEventListener("submit", saveScroll);
+})();
+</script>
 </body>
 </html>
