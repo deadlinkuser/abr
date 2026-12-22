@@ -2,11 +2,12 @@
 
 **Status:** `v1.1.0-beta` — Feature-complete public beta.
 
-ABR is a lightweight, rootless-container Web GUI for batch-renaming Jellyfin and Plex media libraries with **reusable saved rules**, **one-click Jellyfin/Plex cleanup presets**, **live colorblind-safe diff previews**, **automatic file-extension protection**, and **one-click batch undo**.
+ABR is a lightweight, rootless-container Web GUI for batch-renaming **any file collection**—from digitized family photo archives, scanned documents, and music folders to Jellyfin and Plex media libraries—with **reusable saved rules**, **custom rule groups**, **one-click Jellyfin/Plex cleanup presets**, **live colorblind-safe diff previews**, **automatic file-extension protection**, and **one-click batch undo**.
 
 ## Key Features
 
-- **Extensions Always Preserved:** Operates strictly on filename stems (`Path.stem`) so `.mkv`, `.mp4`, `.nfo`, and `.srt` extensions are never modified.
+- **Custom Rule Groups (For Any Workflow):** Assign any **Group** name (such as `Photos`, `Docs`, `Music`, or `JF`) when creating or editing rules to organize them into collapsible sections with a **one-click group toggle** at the top of the rules pane.
+- **Extensions Always Preserved:** Operates strictly on filename stems (`Path.stem`) so `.jpg`, `.pdf`, `.flac`, `.mkv`, `.mp4`, and `.srt` extensions are never modified.
 - **Jellyfin & Plex Ready (`+ JF` Toggle):** One-click toggle that adds and activates starter rules (`Strip [Bracketed Tags]`, `Dots -> Spaces`, `Underscores -> Spaces`, `Strip 1080p`/`2160p`, and `Insert ' - ' before S01E`) with `JF` badges and descriptions.
 - **Three Clean Rule Actions:** **Replace** (`⇄`), **Add** (`＋` at index, before, or after anchor text), and **Remove** (`✂` matching text, index range, or `[bracketed]` tags) with `First` / `Last` / `All` occurrence control.
 - **Collision Guard & Culprit Highlighting:** Blocks duplicate destination names before touching disk and highlights the exact rule (`⚠`) causing a collision.
