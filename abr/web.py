@@ -254,7 +254,7 @@ def api_dirs(path: str = "", show_all: int = 0):
 def save_hidden_dirs(hidden_dirs: str = Form(""), dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
     _save_settings(hidden_dirs=hidden_dirs)
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive, "msg": "Updated hidden folder filter"})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../../?{q}", status_code=303)
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -289,7 +289,7 @@ def api_auth_update(
     if ok and auth_mgr.is_enabled():
         request.session["abr_auth"] = True
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive, "msg": msg})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../../?{q}", status_code=303)
 
 
 @app.get("/api/check-updates")
@@ -437,7 +437,7 @@ def add_rule(
     rules.append(new_rule)
     store.save_rules(rules)
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive, "msg": "Saved rule"})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../?{q}", status_code=303)
 
 @app.post("/rules/toggle")
 def toggle_rules(enabled_ids: list[str] = Form([]), dir: str = Form(""), recursive: int = Form(0)) -> RedirectResponse:
@@ -447,7 +447,7 @@ def toggle_rules(enabled_ids: list[str] = Form([]), dir: str = Form(""), recursi
         r.enabled = r.id in enabled_set
     store.save_rules(rules)
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive, "msg": "Updated active rules"})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../?{q}", status_code=303)
 
 
 @app.post("/rules/{rule_id}/move/{direction}")
@@ -461,7 +461,7 @@ def move_rule(rule_id: str, direction: str, dir: str = Form(""), recursive: int 
             rules[idx + 1], rules[idx] = rules[idx], rules[idx + 1]
         store.save_rules(rules)
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../../../?{q}", status_code=303)
 
 
 @app.post("/rules/{rule_id}/edit")
@@ -495,7 +495,7 @@ async def edit_rule(rule_id: str, request: Request) -> RedirectResponse:
             break
     store.save_rules(rules)
     q = urllib.parse.urlencode({"dir": str(f.get("dir", "")), "recursive": int(f.get("recursive") or 0), "msg": "Updated rule"})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../../?{q}", status_code=303)
 
 
 @app.post("/rules/{rule_id}/delete")
@@ -503,7 +503,7 @@ def delete_rule(rule_id: str, dir: str = Form(""), recursive: int = Form(0)) -> 
     rules = [r for r in store.load_rules() if r.id != rule_id]
     store.save_rules(rules)
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive, "msg": "Deleted rule"})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../../?{q}", status_code=303)
 
 
 @app.post("/rules/group/toggle")
@@ -519,7 +519,7 @@ def toggle_group(group: str = Form(""), dir: str = Form(""), recursive: int = Fo
             r.enabled = turn_on
     store.save_rules(rules)
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../../?{q}", status_code=303)
 
 
 @app.post("/rules/seed-jf")
@@ -550,12 +550,12 @@ def seed_jellyfin_rules(dir: str = Form(""), recursive: int = Form(0)) -> Redire
         rules = [r for r in rules if r.name not in all_jf]
         store.save_rules(rules)
         q = urllib.parse.urlencode({"dir": dir, "recursive": recursive, "msg": "Removed Jellyfin starter rules"})
-        return RedirectResponse(url=f"./?{q}", status_code=303)
+        return RedirectResponse(url=f"../?{q}", status_code=303)
 
     rules.extend(starters)
     store.save_rules(rules)
     q = urllib.parse.urlencode({"dir": dir, "recursive": recursive, "msg": "Added Jellyfin starter rules"})
-    return RedirectResponse(url=f"./?{q}", status_code=303)
+    return RedirectResponse(url=f"../?{q}", status_code=303)
 
 
 @app.post("/apply")
