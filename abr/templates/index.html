@@ -26,12 +26,18 @@
     label { display:block; font-size:0.8rem; color:var(--muted); margin:8px 0 4px; }
     input[type="text"],input[type="number"],input[type="password"],select { width:100%; padding:7px 9px; border-radius:6px; border:1px solid var(--border); background:#0f141b; color:var(--text); }
     .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    button,.btn { cursor:pointer; border:none; border-radius:6px; padding:6px 10px; font-weight:600; background:var(--accent); color:#fff; text-decoration:none; font-size:0.82rem; display:inline-flex; align-items:center; gap:4px; }
+    button,.btn { min-height:42px; cursor:pointer; border:none; border-radius:6px; padding:7px 12px; font-weight:600; background:var(--accent); color:#fff; text-decoration:none; font-size:0.86rem; display:inline-flex; align-items:center; gap:5px; }
+    .rule-act { min-height:34px; min-width:34px; padding:4px 8px; font-size:0.84rem; justify-content:center; }
+    .drawer-bg { display:none; position:fixed; inset:0; background:rgba(2,6,23,.72); z-index:90; }
+    .drawer-bg.open { display:block; }
+    .drawer { position:fixed; top:0; right:-390px; width:min(370px,92vw); height:100vh; background:var(--card); border-left:1px solid var(--border); padding:16px; overflow-y:auto; z-index:100; transition:right .2s ease; display:flex; flex-direction:column; gap:12px; }
+    .drawer.open { right:0; }
+    .drawer-box { background:#0f141b; border:1px solid var(--border); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; }
     button.sec,.btn.sec { background:#263244; color:var(--text); } button.ok { background:var(--ok); color:#052e16; } button.warn { background:var(--warn); color:#fff; } button:disabled { opacity:0.45; cursor:not-allowed; }
     details.grp-box { border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-bottom:8px; background:#131a24; }
     details.grp-box > summary { cursor:pointer; font-size:0.78rem; font-weight:700; color:var(--sky); list-style:none; display:flex; justify-content:space-between; align-items:center; }
     details.grp-box > summary::-webkit-details-marker { display:none; } details.grp-box > summary::after { content:"▾"; color:var(--muted); } details.grp-box[open] > summary::after { content:"▴"; } details.grp-box[open] > summary { margin-bottom:6px; }
-    .rule-item { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:5px 6px; border:1px solid var(--border); border-radius:6px; margin-bottom:5px; background:#18202c; }
+    .rule-item { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--border); border-radius:6px; margin-bottom:7px; background:#18202c; }
     .rule-left { display:flex; align-items:center; gap:6px; flex:1; min-width:0; margin:0; cursor:pointer; color:var(--text); }
     .rule-badge { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:4px; background:#1e293b; color:var(--sky); font-size:0.76rem; flex-shrink:0; }
     .rule-item.rule-col { border-color:var(--warn); background:#2a1216; } .rule-item.rule-col .rule-name { color:#fca5a5; font-weight:700; }
@@ -52,26 +58,22 @@
 <div class="wrap">
   <div class="header">
     <div><h1>ABR — Automatic Batch Renamer</h1><div style="font-size:0.8rem;color:var(--muted);">Extensions always preserved untouched • Colorblind-safe preview</div></div>
-    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-      <button type="button" class="sec" onclick="checkUpdates()">Check for Updates</button><button type="button" onclick="const addr=['deadlinkuser','proton.me'].join('@'); window.location.href='mailto:'+addr+'?subject='+encodeURIComponent('[ABR Feedback / Bug Report]')+'&body='+encodeURIComponent('Describe what happened or paste your rule/filename example below:\n\n');">Email Feedback</button>
-      <button type="button" class="sec" onclick="document.getElementById('authModal').showModal()">Security{{ ' (On)' if auth_enabled else '' }}</button>
-      {% if auth_enabled %}<form method="post" action="logout" style="margin:0;"><button type="submit" class="sec">Lock</button></form>{% endif %}
-      <a id="lnk-avf" href="http://127.0.0.1:8489" class="btn sec">Open AVF</a><a id="lnk-ave" href="http://127.0.0.1:8488" class="btn sec">Open AVE</a>
-    </div>
     {% if msg %}<div class="toast">{{ msg }}</div>{% endif %}
-    <div style="display:flex;gap:8px;align-items:center;">
-      {% if undo_available %}<form method="post" action="undo" style="margin:0;"><input type="hidden" name="dir" value="{{ cur_dir }}" /><input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" /><button type="submit" class="sec">↩ Undo</button></form>{% endif %}
-      <form method="post" action="apply" id="applyForm" style="margin:0;"><input type="hidden" name="dir" value="{{ cur_dir }}" /><input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" /><button type="submit" id="applyBtn" class="ok" {% if changed_count == 0 or collision_count > 0 %}disabled{% endif %}>Apply Rename (<span id="selCount">{{ changed_count }}</span>)</button></form>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      {% if undo_available %}<form method="post" action="undo" style="margin:0;"><input type="hidden" name="dir" value="{{ cur_dir }}" /><input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" /><button type="submit" class="sec" title="Undo the last batch rename">↩ Undo</button></form>{% endif %}
+      <form method="post" action="apply" id="applyForm" style="margin:0;"><input type="hidden" name="dir" value="{{ cur_dir }}" /><input type="hidden" name="recursive" value="{{ 1 if recursive else 0 }}" /><button type="submit" id="applyBtn" class="ok" title="Apply checked rename rules to selected files" {% if changed_count == 0 or collision_count > 0 %}disabled{% endif %}>Apply Rename (<span id="selCount">{{ changed_count }}</span>)</button></form>
+      <a href="#" onclick="openSuiteApp(event,'aid')" class="btn sec" title="Return to All Inclusive Dashboard (AID)">🏠 Hub (AID)</a>
+      <button type="button" id="menuBtn" aria-expanded="false" aria-controls="abrDrawer" onclick="toggleMenu(true)" title="Open settings, how-to guide, updates, and security options">☰ Menu</button>
     </div>
   </div>
   <div class="board" id="board">
-    <div class="pane" id="pane1" style="width:270px;">
+    <div class="pane" id="pane1" style="width:320px;">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:8px;">
           <h2>Rules (Check Any)</h2>
           <div style="display:flex;gap:3px;">
-            <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" onclick="stepRuleFont(-0.06)" title="Smaller text">A-</button>
-            <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" onclick="stepRuleFont(0.06)" title="Larger text">A+</button>
+            <button type="button" class="sec" class="sec rule-act" onclick="stepRuleFont(-0.06)" title="Smaller text">A-</button>
+            <button type="button" class="sec" class="sec rule-act" onclick="stepRuleFont(0.06)" title="Larger text">A+</button>
           </div>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;">
@@ -111,11 +113,11 @@
                   {% if item.sub %}<span class="rule-sub">{{ item.sub }}</span>{% endif %}
                 </div>
               </label>
-              <div style="display:flex;gap:2px;">
-                <button type="button" class="sec" style="padding:2px 5px;font-size:0.7rem;" data-rule='{{ r.__dict__ | tojson }}' onclick="openRuleModal(JSON.parse(this.dataset.rule))" title="Edit rule">✎</button>
-                <button type="submit" formaction="rules/{{ r.id }}/move/up" class="sec" style="padding:2px 5px;font-size:0.7rem;">↑</button>
-                <button type="submit" formaction="rules/{{ r.id }}/move/down" class="sec" style="padding:2px 5px;font-size:0.7rem;">↓</button>
-                <button type="submit" formaction="rules/{{ r.id }}/delete" class="warn" style="padding:2px 5px;font-size:0.7rem;">✕</button>
+              <div style="display:flex;gap:6px;width:100%;">
+                <button type="button" class="sec" class="sec rule-act" data-rule='{{ r.__dict__ | tojson }}' onclick="openRuleModal(JSON.parse(this.dataset.rule))" title="Edit rule">✎</button>
+                <button type="submit" formaction="rules/{{ r.id }}/move/up" class="sec rule-act" title="Move rule up">↑</button>
+                <button type="submit" formaction="rules/{{ r.id }}/move/down" class="sec rule-act" title="Move rule down">↓</button>
+                <button type="submit" formaction="rules/{{ r.id }}/delete" class="warn rule-act" title="Delete rule" onclick="return confirm('Delete this rename rule?')">✕</button>
               </div>
             </div>
             {% endfor %}
@@ -359,6 +361,93 @@ async function triggerUpgrade(){const msg=document.getElementById('updateMsg'),b
   if (fs) fs.addEventListener("scroll", saveScroll, { passive: true });
   document.addEventListener("submit", saveScroll);
 })();
+</script>
+
+<dialog id="suiteInstallModal" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:12px;padding:1.25rem;max-width:460px;width:92%">
+  <h3 id="suiteModalTitle" style="margin-top:0">App Not Running</h3>
+  <p id="suiteModalDesc" style="color:#94a3b8;font-size:.92rem"></p>
+  <pre id="suiteModalCmd" style="background:#0f172a;padding:.65rem;border-radius:8px;overflow-x:auto;font-size:.82rem;color:#38bdf8"></pre>
+  <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+    <button type="button" onclick="document.getElementById('suiteInstallModal').close()">Close</button>
+    <a id="suiteModalRepo" href="#" target="_blank" rel="noopener" style="padding:.45rem .8rem;border-radius:6px;background:#334155;color:#fff;text-decoration:none;font-size:.88rem">View Repo</a>
+    <button type="button" id="suiteCopyBtn" style="padding:.45rem .85rem;border-radius:6px;background:#2563eb;color:#fff;border:none;cursor:pointer">Copy Install Command</button>
+  </div>
+</dialog>
+<script>
+const SUITE_APPS = {
+  aid: { name: "AID — All Inclusive Dashboard", port: 8480, repo: "https://github.com", cmd: 'bash -c "$(curl -fsSL https://githubusercontent.com)"' },
+  abr: { name: "ABR — Automatic Batch Renamer", port: 8490, repo: "https://github.com", cmd: 'bash -c "$(curl -fsSL https://githubusercontent.com)"' },
+  ave: { name: "AVE — Automatic Video Encoder", port: 8488, repo: "https://github.com", cmd: 'bash -c "$(curl -fsSL https://githubusercontent.com)"' },
+  avf: { name: "AVF — Automatic Video Finder", port: 8489, repo: "https://github.com", cmd: 'bash -c "$(curl -fsSL https://githubusercontent.com)"' }
+};
+async function openSuiteApp(ev, key) {
+  if (ev) ev.preventDefault();
+  const app = SUITE_APPS[key];
+  if (!app) return;
+  const targetUrl = window.location.protocol + "//" + window.location.hostname + ":" + app.port;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 900);
+  try {
+    await fetch(targetUrl, { mode: "no-cors", signal: ctrl.signal });
+    clearTimeout(timer);
+    window.open(targetUrl, "_blank", "noopener");
+  } catch (e) {
+    clearTimeout(timer);
+    try {
+      const wakeRes = await fetch(window.location.protocol + "//" + window.location.hostname + ":8480/api/wake/" + key, { method: "POST" });
+      if (wakeRes.ok) {
+        document.getElementById("suiteModalTitle").textContent = "Starting " + app.name + "...";
+        document.getElementById("suiteModalDesc").textContent = "Starting " + app.name + " — your new tab will open automatically as soon as it is ready.";
+        document.getElementById("suiteModalCmd").style.display = "none";
+        document.getElementById("suiteModalRepo").style.display = "none";
+        document.getElementById("suiteCopyBtn").style.display = "none";
+        document.getElementById("suiteInstallModal").showModal();
+        for (let i = 0; i < 20; i++) {
+          await new Promise(r => setTimeout(r, 600));
+          try { const c2 = new AbortController(); setTimeout(() => c2.abort(), 450); await fetch(targetUrl, { mode: "no-cors", signal: c2.signal }); document.getElementById("suiteInstallModal").close(); window.open(targetUrl, "_blank", "noopener"); return; } catch (e2) {}
+        }
+      }
+    } catch (wakeErr) {}
+    document.getElementById("suiteModalCmd").style.display = "block";
+    document.getElementById("suiteModalRepo").style.display = "inline-block";
+    document.getElementById("suiteCopyBtn").style.display = "inline-block";
+    document.getElementById("suiteModalTitle").textContent = app.name + " isn't running yet";
+    document.getElementById("suiteModalDesc").textContent = "Run this one-line command in your terminal to install or start it:";
+    document.getElementById("suiteModalCmd").textContent = app.cmd;
+    document.getElementById("suiteModalRepo").href = app.repo;
+    const cpBtn = document.getElementById("suiteCopyBtn");
+    cpBtn.textContent = "Copy Install Command";
+    cpBtn.onclick = () => { navigator.clipboard.writeText(app.cmd); cpBtn.textContent = "Copied ✓"; };
+    document.getElementById("suiteInstallModal").showModal();
+  }
+}
+</script>
+
+<div id="drawerBg" class="drawer-bg" onclick="toggleMenu(false)"></div>
+<aside id="abrDrawer" class="drawer" role="dialog" aria-modal="true" aria-label="ABR Menu">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong style="color:var(--sky);font-size:1rem;">☰ ABR Menu &amp; Settings</strong>
+    <button type="button" class="sec" onclick="toggleMenu(false)" title="Close menu">✕ Close</button>
+  </div>
+  <div class="drawer-box">
+    <strong style="color:var(--sky);">📖 Plain-English How-To</strong>
+    <span style="font-size:0.84rem;color:var(--muted);">1. Click <b>Browse Folder</b> to pick your media folder.<br>2. Check rules on the left (or click <b>+/- JF</b> for Jellyfin cleanup rules).<br>3. Preview new names in blue, then click <b>Apply Rename</b>.</span>
+  </div>
+  <div class="drawer-box">
+    <strong style="color:var(--sky);">🔄 Updates &amp; Support</strong>
+    <button type="button" class="sec" onclick="toggleMenu(false); checkUpdates()" title="Check GitHub for newer ABR updates">Check for Updates</button>
+    <a href="https://github.com" target="_blank" rel="noopener" class="btn sec" title="Open GitHub Issues in a new tab">GitHub Issues</a>
+    <button type="button" class="sec" onclick="const addr=['deadlinkuser','proton.me'].join('@'); window.open('mailto:'+addr+'?subject='+encodeURIComponent('[ABR Feedback]'), '_blank', 'noopener');" title="Send private feedback by email">✉️ Email Feedback</button>
+  </div>
+  <div class="drawer-box">
+    <strong style="color:var(--sky);">🔒 Login Security — {{ 'Enabled (' + auth_user + ')' if auth_enabled else 'Disabled' }}</strong>
+    <button type="button" class="sec" onclick="toggleMenu(false); document.getElementById('authModal').showModal()" title="Configure username and password protection">Change Login Settings</button>
+    {% if auth_enabled %}<form method="post" action="logout" style="margin:0;"><button type="submit" class="warn" style="width:100%;justify-content:center;" title="Sign out and lock ABR">Lock / Sign Out</button></form>{% endif %}
+  </div>
+</aside>
+<script>
+function toggleMenu(open){document.getElementById('abrDrawer').classList.toggle('open',open);document.getElementById('drawerBg').classList.toggle('open',open);document.getElementById('menuBtn').setAttribute('aria-expanded',open?'true':'false');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false);});
 </script>
 </body>
 </html>

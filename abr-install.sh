@@ -128,7 +128,7 @@ Volume=$HOME:$HOME:Z$EXTRA_VOLS
 $( [[ -n "$WEB_PASS" ]] && printf "Environment=ABR_WEB_USER=%s\nEnvironment=ABR_WEB_PASSWORD=%s\n" "$WEB_USER" "$WEB_PASS" )
 
 [Service]
-Restart=always
+Restart=on-failure
 
 [Install]
 WantedBy=default.target

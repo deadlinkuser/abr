@@ -42,7 +42,7 @@ async def session_auth_guard(request: Request, call_next):
     return RedirectResponse(url="login", status_code=303)
 
 
-app.add_middleware(SessionMiddleware, secret_key=secrets.token_hex(32), max_age=86400 * 7)
+app.add_middleware(SessionMiddleware, secret_key=secrets.token_hex(32), max_age=86400 * 7, same_site="strict")
 
 
 def _resolve_dir(raw_path: str) -> Path:

@@ -19,8 +19,8 @@
     <h2 style="margin:0 0 4px;">ABR — Sign In</h2>
     <div style="font-size:0.82rem;color:#8b9ab0;">Automatic Batch Renamer</div>
     {% if err %}<div class="err">{{ err }}</div>{% endif %}
-    <label>Username</label><input type="text" name="username" required autofocus />
-    <label>Password</label><input type="password" name="password" required />
+    <label>Username</label><input type="text" name="username" autocomplete="username" autocomplete="username" required autofocus />
+    <label>Password</label><input type="password" name="password" autocomplete="current-password" autocomplete="current-password" required />
     <button type="submit">Unlock ABR</button>
   </form>
 </body>
