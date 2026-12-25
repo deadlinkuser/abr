@@ -46,10 +46,10 @@ Then open **`http://127.0.0.1:8490`** in your browser.
 
 ## Companion Projects
 
-* **[AID — All Inclusive Dashboard](https://https://github.comdeadlinkuser/aid):** Central home server hub to launch, manage, back up, and update your apps.
-* **[easy-jellyfin-setup](https://https://github.comdeadlinkuser/easy-jellyfin-setup):** Rootless container installer and backup utility for Jellyfin Media Server.
-* **[AVE — Automatic Video Encoder](https://https://github.comdeadlinkuser/ave):** Predictable watch-to-output video transcoding queue with optional VAAPI hardware acceleration.
-* **[AVF — Automatic Video Finder](https://https://github.comdeadlinkuser/avf):** Read-only media scanner that finds oversized or legacy-codec folders and queues them into AVE.
+* **[AID — All Inclusive Dashboard](https://github.com/deadlinkuser/aid):** Central home server hub to launch, manage, back up, and update your apps.
+* **[easy-jellyfin-setup](https://github.com/deadlinkuser/easy-jellyfin-setup):** Rootless container installer and backup utility for Jellyfin Media Server.
+* **[AVE — Automatic Video Encoder](https://github.com/deadlinkuser/ave):** Predictable watch-to-output video transcoding queue with optional VAAPI hardware acceleration.
+* **[AVF — Automatic Video Finder](https://github.com/deadlinkuser/avf):** Read-only media scanner that finds oversized or legacy-codec folders and queues them into AVE.
 
 ## Accessibility & Ease-of-Use
 
@@ -58,7 +58,7 @@ Then open **`http://127.0.0.1:8490`** in your browser.
 
 ## Feedback & Support
 
-* **GitHub Issues:** https://github.com
+* **GitHub Issues:** https://github.com/deadlinkuser/abr/issues
 * **No GitHub Account?** Email **`deadlinkuser [at] proton [dot] me`** (or click **Email Feedback** inside the Web UI).
 
 ---
