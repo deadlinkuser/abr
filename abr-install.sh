@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 # [NOTE] Standalone lifecycle manager for ABR (--install, --upgrade, --backup, --uninstall).
 set -euo pipefail
+# [NOTE] Keep ~/abr-install.sh synced with latest main during --upgrade
+if [[ "${1:-}" == "--upgrade" && -z "${ABR_SELF_SYNCED:-}" ]]; then
+  RAW_URL="https://raw.githubusercontent.com/deadlinkuser/abr/main/abr-install.sh"
+  if curl -fsSL "$RAW_URL" -o "$HOME/abr-install.sh.tmp" 2>/dev/null && grep -q "set -euo pipefail" "$HOME/abr-install.sh.tmp"; then
+    mv "$HOME/abr-install.sh.tmp" "$HOME/abr-install.sh" && chmod +x "$HOME/abr-install.sh"
+    export ABR_SELF_SYNCED=1
+    exec "$HOME/abr-install.sh" "$@"
+  fi
+  rm -f "$HOME/abr-install.sh.tmp"
+fi
 
 ACTION="${1:---install}"
 IMAGE_REF="${ABR_IMAGE:-ghcr.io/deadlinkuser/abr:latest}"

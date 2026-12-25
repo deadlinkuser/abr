@@ -58,5 +58,11 @@ Then open **`http://127.0.0.1:8490`** in your browser.
 
 ## Feedback & Support
 
-* **GitHub Issues:** [https://https://github.comdeadlinkuser/abr/issues](https://https://github.comdeadlinkuser/abr/issues)
+* **GitHub Issues:** https://github.com/deadlinkuser/abr/issues
 * **No GitHub Account?** Email **`deadlinkuser [at] proton [dot] me`** (or click **Email Feedback** inside the Web UI).
+
+---
+
+## Credits & Contributors
+* **Vi** — Systems & Suite Integration (cross-app workflow integration, repository coordination, and release testing)
+* **adman99** — Lead UX Testing & Feature Design (workflow feedback and real-world release testing)
