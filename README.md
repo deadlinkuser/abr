@@ -58,7 +58,7 @@ Then open **`http://127.0.0.1:8490`** in your browser.
 
 ## Feedback & Support
 
-* **GitHub Issues:** https://github.com/deadlinkuser/abr/issues
+* **GitHub Issues:** https://github.com
 * **No GitHub Account?** Email **`deadlinkuser [at] proton [dot] me`** (or click **Email Feedback** inside the Web UI).
 
 ---

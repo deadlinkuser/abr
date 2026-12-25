@@ -117,7 +117,7 @@
                 <button type="button" class="sec" class="sec rule-act" data-rule='{{ r.__dict__ | tojson }}' onclick="openRuleModal(JSON.parse(this.dataset.rule))" title="Edit rule">✎</button>
                 <button type="submit" formaction="rules/{{ r.id }}/move/up" class="sec rule-act" title="Move rule up">↑</button>
                 <button type="submit" formaction="rules/{{ r.id }}/move/down" class="sec rule-act" title="Move rule down">↓</button>
-                <button type="submit" formaction="rules/{{ r.id }}/delete" class="warn rule-act" title="Delete rule" onclick="return confirm('Delete this rename rule?')">✕</button>
+                <button type="submit" formaction="rules/{{ r.id }}/delete" class="warn rule-act" title="Delete rule" onclick="event.preventDefault(); openGuard('Delete Rename Rule?', 'Permanently delete this saved rename rule?', 'Yes, delete rename rule', this);">✕</button>
               </div>
             </div>
             {% endfor %}
@@ -449,5 +449,36 @@ async function openSuiteApp(ev, key) {
 function toggleMenu(open){document.getElementById('abrDrawer').classList.toggle('open',open);document.getElementById('drawerBg').classList.toggle('open',open);document.getElementById('menuBtn').setAttribute('aria-expanded',open?'true':'false');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false);});
 </script>
+
+<dialog id="guardModal" style="max-width:480px; width:92%; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:10px; padding:1.25rem;">
+  <h3 id="guardTitle" style="margin-top:0;">Confirm Action</h3>
+  <p id="guardDesc" style="color:#cbd5e1;"></p>
+  <label style="display:flex; align-items:center; gap:0.65rem; min-height:44px; padding:0.5rem; border:1px solid #475569; border-radius:6px; margin:0.75rem 0; cursor:pointer;">
+    <input type="checkbox" id="guardCb" style="width:22px; height:22px;" onchange="document.getElementById('guardGo').disabled=!this.checked">
+    <span id="guardLbl">I understand and want to continue</span>
+  </label>
+  <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
+    <button type="button" id="guardCancel" onclick="document.getElementById('guardModal').close()">Cancel</button>
+    <button type="button" id="guardGo" class="warn" disabled>Confirm</button>
+  </div>
+</dialog>
+<script>
+let _gBtn = null;
+function openGuard(title, desc, label, btnEl) {
+  _gBtn = btnEl;
+  document.getElementById('guardTitle').textContent = title;
+  document.getElementById('guardDesc').textContent = desc;
+  document.getElementById('guardLbl').textContent = label;
+  const cb = document.getElementById('guardCb'), go = document.getElementById('guardGo');
+  cb.checked = false; go.disabled = true;
+  go.onclick = () => {
+    document.getElementById('guardModal').close();
+    if (_gBtn && _gBtn.form) { _gBtn.form.action = _gBtn.getAttribute('formaction') || _gBtn.form.action; _gBtn.form.submit(); }
+  };
+  document.getElementById('guardModal').showModal();
+  document.getElementById('guardCancel').focus();
+}
+</script>
+
 </body>
 </html>
